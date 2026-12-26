@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華語學起來｜轉化筆記與教材生成 (v9)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #f9f7f0;
+      --bg-surface: #ffffff;
+      --bg-soft: #f2efe4;
+      --bg-accent-soft: #eef2f5;
+      --navy: #1f3a56;
+      --navy-dark: #15283d;
+      --gold: #c39a4b;
+      --gold-soft: #f3e8ce;
+      --haze-blue: #9fb8c6;
+      --haze-blue-soft: #e8f0f4;
+      --sage: #6f9e85;
+      --sage-soft: #e7f3ec;
+      --rose: #b86f6f;
+      --rose-soft: #f9ecec;
+      --mustard: #e0cda9;
+      --ink: #2a333b;
+      --ink-muted: #5c6770;
+      --border: #dfd9c8;
+      --border-strong: #c8bfa8;
+      --shadow-sm: 0 2px 6px rgba(31, 58, 86, 0.06);
+      --shadow-md: 0 8px 24px rgba(31, 58, 86, 0.08);
+      --shadow-hard: 3px 3px 0 rgba(31, 58, 86, 0.12);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --output-font-size: 16px;
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+      --font-serif: "Noto Serif TC", "PMingLiU", "DFKai-SB", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(159, 184, 198, 0.16), transparent 32%),
+        radial-gradient(circle at 88% 12%, rgba(224, 205, 169, 0.18), transparent 35%),
+        radial-gradient(circle at 50% 100%, rgba(180, 216, 198, 0.14), transparent 40%);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 18px 20px 36px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 22px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 240px;
+    }
+
+    .emblem-wrap {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 2px 4px rgba(31, 58, 86, 0.15));
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: 0.02em;
+      line-height: 1.3;
+    }
+
+    .brand-text p {
+      margin: 3px 0 0;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      background: var(--bg-soft);
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-soft);
+      border-color: var(--navy);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+      box-shadow: var(--shadow-hard);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--navy-dark);
+      border-color: var(--navy-dark);
+    }
+
+    .btn-gold {
+      background: var(--gold-soft);
+      color: #6b4e16;
+      border-color: #d7b978;
+    }
+
+    .btn-gold:hover:not(:disabled) {
+      background: #ebd8aa;
+      border-color: var(--gold);
+    }
+
+    .btn-danger-outline {
+      color: #9e3d3d;
+      border-color: #ddb8b8;
+      background: #fff;
+    }
+
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--rose-soft);
+      border-color: var(--rose);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    /* API Panel */
+    .api-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--gold);
+      border-radius: var(--radius-md);
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .api-summary {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      cursor: pointer;
+      user-select: none;
+      background: linear-gradient(90deg, rgba(243, 232, 206, 0.35), rgba(255, 255, 255, 0.9));
+    }
+
+    .api-summary-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .api-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .status-empty {
+      background: #f5ece0;
+      color: #8a5a18;
+      border: 1px solid #e4caa1;
+    }
+    .status-empty .status-dot { background: #d08c27; }
+
+    .status-ready {
+      background: var(--sage-soft);
+      color: #2f684b;
+      border: 1px solid #b4d8c6;
+    }
+    .status-ready .status-dot { background: #3f9168; }
+
+    .status-error {
+      background: var(--rose-soft);
+      color: #933c3c;
+      border: 1px solid #e2b9b9;
+    }
+    .status-error .status-dot { background: #c55454; }
+
+    .api-body {
+      padding: 16px 18px 18px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 16px;
+      align-items: end;
+    }
+
+    .api-body.collapsed {
+      display: none;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-hint {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-control, .select-control, .textarea-control {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #fffdf9;
+      padding: 9px 12px;
+      color: var(--ink);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input-control:focus, .select-control:focus, .textarea-control:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(31, 58, 86, 0.12);
+      background: #fff;
+    }
+
+    .api-actions-row {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .api-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .privacy-note {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .custom-model-wrap {
+      margin-top: 8px;
+      display: none;
+    }
+
+    .custom-model-wrap.show {
+      display: block;
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(340px, 0.92fr) minmax(420px, 1.08fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .notes-textarea {
+      min-height: 360px;
+      resize: vertical;
+      line-height: 1.75;
+      font-size: 0.95rem;
+    }
+
+    .input-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+    }
+
+    .drop-hint {
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      background: #fcfaf4;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .drop-hint.dragover {
+      background: var(--haze-blue-soft);
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    .emphasis-box {
+      background: var(--haze-blue-soft);
+      border: 1px solid #c3d5df;
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rule-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .rule-chip {
+      font-size: 0.76rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f5f2e9;
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    .generate-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .btn-generate {
+      flex: 1;
+      padding: 13px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    /* Right Dual Sub-tabs */
+    .subtab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px 0;
+      background: #fcfbf7;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .subtab-btn {
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      color: var(--ink-muted);
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border-radius: 10px 10px 0 0;
+      cursor: pointer;
+    }
+
+    .subtab-btn.active {
+      color: var(--navy);
+      background: #fffefa;
+      border-color: var(--border);
+      margin-bottom: -1px;
+    }
+
+    .sync-badge {
+      margin-left: auto;
+      font-size: 0.76rem;
+      color: var(--navy);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    /* Output Area */
+    .output-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: #fcfbf7;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--bg-soft);
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--navy);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .font-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px 6px;
+      font-size: 0.8rem;
+      color: var(--navy);
+    }
+
+    .font-control button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      padding: 2px 6px;
+      font-weight: 700;
+      color: var(--navy);
+      border-radius: 4px;
+    }
+
+    .font-control button:hover {
+      background: rgba(31, 58, 86, 0.1);
+    }
+
+    .module-checkbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 18px;
+      background: #f8f6ef;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+    }
+
+    .module-checkbar.hidden {
+      display: none;
+    }
+
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink-muted);
+    }
+
+    .check-pill.ok {
+      background: var(--sage-soft);
+      border-color: #b4d8c6;
+      color: #2b6446;
+      font-weight: 600;
+    }
+
+    .output-viewport {
+      min-height: 520px;
+      max-height: 78vh;
+      overflow-y: auto;
+      padding: 22px 24px;
+      font-size: var(--output-font-size);
+      line-height: 1.85;
+      background: #fffefa;
+    }
+
+    /* Audit & Charts Sub-tab */
+    .audit-viewport {
+      min-height: 520px;
+      max-height: 78vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      background: #fffefa;
+    }
+
+    .audit-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #fff;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .audit-card h3 {
+      margin: 0 0 10px;
+      font-size: 0.96rem;
+      color: var(--navy);
+    }
+
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .pipeline-step {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: var(--bg-soft);
+    }
+
+    .pipeline-step strong {
+      display: block;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .kpi-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      background: #fcfaf4;
+    }
+
+    .kpi-label { font-size: 0.75rem; color: var(--ink-muted); }
+    .kpi-val { font-size: 1.15rem; font-weight: 700; color: var(--navy); margin-top: 2px; }
+    .kpi-sub { font-size: 0.74rem; color: var(--ink-muted); }
+
+    .chart-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .chart-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: #fcfaf4;
+    }
+
+    .chart-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 4px;
+    }
+
+    .chart-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .track-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .table-scroll {
+      max-height: 280px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .audit-table th, .audit-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .audit-table th {
+      position: sticky;
+      top: 0;
+      background: var(--bg-soft);
+      color: var(--navy);
+    }
+
+    .tag-out {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      background: var(--rose-soft);
+      color: #933c3c;
+      border: 1px solid #e2b9b9;
+    }
+
+    .tag-in {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      background: var(--haze-blue-soft);
+      color: var(--navy);
+      border: 1px solid #c3d5df;
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--ink-muted);
+      min-height: 440px;
+    }
+
+    .empty-state h3 {
+      margin: 14px 0 6px;
+      color: var(--navy);
+      font-size: 1.15rem;
+    }
+
+    .empty-state p {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      max-width: 440px;
+    }
+
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 560px;
+      margin-top: 4px;
+    }
+
+    .roadmap-item {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      text-align: left;
+      font-size: 0.82rem;
+    }
+
+    .roadmap-item strong {
+      display: block;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+
+    /* Loading State */
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 420px;
+      text-align: center;
+      gap: 12px;
+      color: var(--navy);
+    }
+
+    .spinner {
+      width: 44px;
+      height: 44px;
+      border: 4px solid var(--bg-soft);
+      border-top-color: var(--navy);
+      border-right-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Tea Error State */
+    .tea-error {
+      background: #fff8f5;
+      border: 1px solid #e6c6bc;
+      border-radius: var(--radius-md);
+      padding: 28px 24px;
+      text-align: center;
+      max-width: 500px;
+      margin: 40px auto;
+    }
+
+    .tea-error h3 {
+      margin: 10px 0 6px;
+      color: #6b3f36;
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+    }
+
+    .tea-error p {
+      margin: 6px 0;
+      font-size: 0.92rem;
+      color: #5c4641;
+    }
+
+    .tea-error-detail {
+      margin: 14px 0;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid #e8d5cf;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      text-align: left;
+      color: #7c3830;
+      word-break: break-word;
+    }
+
+    .tea-error-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    /* Raw Markdown View */
+    .raw-markdown {
+      width: 100%;
+      min-height: 460px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #f6f4ec;
+      padding: 16px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.9em;
+      line-height: 1.7;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--ink);
+    }
+
+    /* Rendered Handout Styles */
+    .handout-root { color: var(--ink); }
+
+    .tbcl-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--navy) 0%, #2c4e70 100%);
+      color: #fff;
+      padding: 14px 20px;
+      border-radius: var(--radius-md);
+      border-bottom: 4px solid var(--gold);
+      margin-bottom: 22px;
+    }
+
+    .tbcl-banner .tbcl-label {
+      font-size: 0.72em;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f3dcab;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .tbcl-banner .tbcl-value {
+      font-size: 1.18em;
+      font-weight: 700;
+      font-family: var(--font-serif);
+    }
+
+    .handout-section {
+      margin-bottom: 22px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .handout-section-title {
+      margin: 0;
+      padding: 10px 16px;
+      font-size: 1.02em;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .handout-section.sec-text .handout-section-title { background: #edf2f6; border-left: 5px solid var(--navy); }
+    .handout-section.sec-vocab .handout-section-title { background: #f4eee1; border-left: 5px solid var(--gold); }
+    .handout-section.sec-dialogue .handout-section-title { background: #eaf3ee; border-left: 5px solid var(--sage); }
+    .handout-section.sec-grammar .handout-section-title { background: #eff0f6; border-left: 5px solid #5f6f94; }
+    .handout-section.sec-diag .handout-section-title { background: #f9efef; border-left: 5px solid var(--rose); }
+
+    .handout-section-body { padding: 16px 18px; }
+    .handout-section-body p { margin: 0 0 10px; }
+    .handout-section-body p:last-child { margin-bottom: 0; }
+
+    .vocab-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .vocab-chip {
+      display: inline-block;
+      padding: 4px 12px;
+      background: #fcf8ef;
+      border: 1px solid #dfcca4;
+      border-radius: 999px;
+      color: var(--navy);
+      font-weight: 600;
+      font-size: 0.96em;
+    }
+
+    .dialogue-topic {
+      font-weight: 700;
+      color: #2f684b;
+      background: #eff7f2;
+      border: 1px solid #cce3d6;
+      border-radius: var(--radius-sm);
+      padding: 6px 12px;
+      margin: 10px 0 8px;
+      font-size: 0.95em;
+    }
+    .dialogue-topic:first-child { margin-top: 0; }
+
+    .dialogue-turn {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 7px 0;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+    }
+    .dialogue-turn.turn-a { background: #f5f8fa; }
+    .dialogue-turn.turn-b { background: #fcfaf4; }
+
+    .speaker-badge {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85em;
+      color: #fff;
+      margin-top: 2px;
+    }
+    .turn-a .speaker-badge { background: var(--navy); }
+    .turn-b .speaker-badge { background: var(--gold); }
+
+    .handout-hr { border: none; border-top: 1px dashed var(--border-strong); margin: 16px 0; }
+    .grammar-head {
+      font-weight: 700;
+      color: var(--navy);
+      background: #f4f5fa;
+      border: 1px solid #d7dced;
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      margin: 12px 0 6px;
+    }
+    .grammar-head:first-child { margin-top: 0; }
+
+    .diag-head {
+      font-weight: 700;
+      color: #843d3d;
+      background: #fbf1f1;
+      border: 1px solid #e7c9c9;
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      margin: 14px 0 8px;
+    }
+    .diag-head:first-child { margin-top: 0; }
+
+    .diag-wrong {
+      background: #fff5f5;
+      border-left: 4px solid #c95858;
+      padding: 6px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin: 5px 0;
+      color: #7a2e2e;
+    }
+
+    .diag-right {
+      background: #f3faf6;
+      border-left: 4px solid #3f8f66;
+      padding: 6px 12px;
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      margin: 5px 0;
+      color: #21573b;
+      font-weight: 500;
+    }
+
+    .handout-list { margin: 6px 0 10px 18px; padding: 0; }
+    .handout-list li { margin-bottom: 5px; }
+
+    .output-footer-bar {
+      padding: 10px 18px;
+      background: var(--bg-soft);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    /* Footer */
+    .app-footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--navy);
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: inherit;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(21, 40, 61, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      max-width: 600px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-soft);
+    }
+    .modal-header h3 { margin: 0; color: var(--navy); font-size: 1.08rem; }
+    .modal-close { border: none; background: transparent; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--ink-muted); padding: 2px 6px; }
+    .modal-close:hover { color: var(--navy); }
+    .modal-body { padding: 20px; font-size: 0.93rem; line-height: 1.75; }
+
+    .step-card {
+      background: #fcfaf4;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .step-num {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.88rem;
+      margin-top: 2px;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #fffdf9;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+    .history-item-meta { flex: 1; min-width: 200px; }
+    .history-item-title { font-weight: 700; color: var(--navy); font-size: 0.92rem; }
+    .history-item-sub { font-size: 0.78rem; color: var(--ink-muted); margin-top: 2px; }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 2000;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-left: 4px solid var(--gold);
+      animation: fadeSlide 0.2s ease;
+    }
+    .toast.error { background: #8a3434; border-left-color: #f3baba; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .api-body, .kpi-grid, .pipeline-grid, .chart-grid-2 { grid-template-columns: 1fr; }
+      .notes-textarea { min-height: 240px; }
+      .output-viewport, .audit-viewport { max-height: none; min-height: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="emblem-wrap" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" fill="#1f3a56" stroke="#c39a4b" stroke-width="3" />
+            <rect x="19" y="17" width="26" height="30" rx="4" fill="#f7ebd0" stroke="#c39a4b" stroke-width="1.8" />
+            <line x1="24" y1="25" x2="40" y2="25" stroke="#1f3a56" stroke-width="2.2" stroke-linecap="round" />
+            <line x1="24" y1="32" x2="40" y2="32" stroke="#6f9e85" stroke-width="2" stroke-linecap="round" />
+            <line x1="24" y1="39" x2="34" y2="39" stroke="#9fb8c6" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>華語學起來｜轉化筆記與教材生成</h1>
+          <p>將課堂隨手筆記、逐字稿或文章素材，轉化為 TBCL 標準結構化教學講義</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="pill-tag">臺灣正體中文</span>
+        <span class="pill-tag">零干擾原則</span>
+        <button type="button" class="btn btn-sm" id="btnOpenHistory">
+          歷史紀錄 (<span id="historyCount">0</span>)
+        </button>
+        <button type="button" class="btn btn-sm btn-gold" id="btnOpenGuide">
+          使用說明
+        </button>
+      </div>
+    </header>
+
+    <!-- BYOK API Key Panel -->
+    <section class="api-panel" aria-label="Gemini API 金鑰設定">
+      <div class="api-summary" id="apiSummaryToggle" role="button" tabindex="0" aria-expanded="true">
+        <div class="api-summary-left">
+          <span class="api-title">Gemini API 金鑰設定（自帶金鑰 · 零成本部署）</span>
+          <span class="status-badge status-empty" id="apiStatusBadge">
+            <span class="status-dot"></span>
+            <span id="apiStatusText">尚未設定金鑰</span>
+          </span>
+          <span class="field-hint" id="activeModelDisplay"></span>
+          <span class="field-hint" id="dbStatusText">TBCL 本地庫：載入中…</span>
+        </div>
+        <span class="field-hint" id="apiToggleLabel">收合設定 ▲</span>
+      </div>
+
+      <div class="api-body" id="apiBody">
+        <div class="field-group">
+          <label class="field-label" for="apiKeyInput">
+            <span>你的 Gemini API Key</span>
+            <button type="button" class="link-btn" id="btnOpenKeyHelp">三步驟免費取得 API Key</button>
+          </label>
+          <div class="input-row">
+            <input type="password" id="apiKeyInput" class="input-control" placeholder="貼上你的金鑰（例如：AIzaSy...）" autocomplete="off" spellcheck="false" />
+            <button type="button" class="btn" id="btnToggleKeyVisibility" title="顯示或隱藏金鑰">顯示</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="modelSelect">
+            <span>Gemini 模型</span>
+            <span class="field-hint">建議點擊「驗證並載入模型」</span>
+          </label>
+          <select id="modelSelect" class="select-control">
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（預設推薦）</option>
+            <option value="__custom__">手動輸入其他模型名稱...</option>
+          </select>
+          <div class="custom-model-wrap" id="customModelWrap">
+            <input type="text" id="customModelInput" class="input-control" placeholder="輸入模型 ID，例如 gemini-3.5-flash-lite" spellcheck="false" />
+          </div>
+        </div>
+
+        <div class="api-actions-row">
+          <div class="api-btn-group">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSaveKey">儲存金鑰</button>
+            <button type="button" class="btn btn-gold btn-sm" id="btnVerifyKey">驗證並載入模型</button>
+            <button type="button" class="btn btn-danger-outline btn-sm" id="btnClearKey">清除金鑰</button>
+          </div>
+          <div class="privacy-note">
+            <span>隱私保護：金鑰僅儲存於你自己的瀏覽器本機，直接連線至 Google Gemini API，不會傳送給網站架設者。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left: Input Card -->
+      <section class="card input-card" aria-label="教師素材輸入區">
+        <div class="card-header">
+          <h2>1. 課堂素材與筆記輸入</h2>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-sm" id="btnLoadSample">載入範例筆記</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" id="btnClearInput">清空</button>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <div class="drop-hint" id="dropZone">
+            <span>支援直接貼上筆記、逐字稿或文章，也可拖曳或選擇本機 <strong>.txt / .md</strong> 檔匯入</span>
+            <label class="btn btn-sm" for="fileInput" style="cursor: pointer;">選擇檔案</label>
+            <input type="file" id="fileInput" accept=".txt,.md,text/plain,text/markdown" hidden />
+          </div>
+
+          <div class="field-group">
+            <label class="field-label" for="notesInput">
+              <span>原始上課紀錄 / 課堂隨手筆記 / 文章純文本</span>
+              <span class="field-hint" id="charCount">0 字</span>
+            </label>
+            <textarea id="notesInput" class="textarea-control notes-textarea" placeholder="在此貼上課堂筆記、對話草稿、公告或文章內容……"></textarea>
+          </div>
+
+          <div class="emphasis-box">
+            <label class="field-label" for="emphasisInput">
+              <span>強調特定語法（選填）</span>
+              <span class="field-hint">自動套用「強調＋(語法名稱)」指令</span>
+            </label>
+            <input type="text" id="emphasisInput" class="input-control" placeholder="例如：好幾＋量詞＋名詞、隨時都（多個語法請用頓號分隔）" />
+          </div>
+
+          <div class="rule-chips" aria-label="內建核心原則">
+            <span class="rule-chip">100% 原始句子保真</span>
+            <span class="rule-chip">自動移除夾雜拼音與注音</span>
+            <span class="rule-chip">偏誤句移至語法診斷室</span>
+            <span class="rule-chip">排除「有＋動詞」「用＋動詞」</span>
+          </div>
+
+          <div class="generate-row">
+            <button type="button" class="btn btn-primary btn-generate" id="btnGenerate">生成 TBCL 結構化講義</button>
+            <button type="button" class="btn btn-danger-outline" id="btnCancel" style="display: none;">停止</button>
+          </div>
+
+          <div class="input-meta">
+            <span>快捷鍵：<strong>Ctrl + Enter</strong>（Mac 為 <strong>Cmd + Enter</strong>）快速生成</span>
+            <span id="genTimer"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Output Card with Dual Sub-tabs -->
+      <section class="card output-card" aria-label="TBCL 教學講義輸出區">
+        <div class="card-header">
+          <h2>2. TBCL 結構化教學講義</h2>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-sm" id="btnCopyMd" disabled>複製 Markdown</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnSendPdf" disabled>送往 PDF 編輯</button>
+          </div>
+        </div>
+
+        <div class="subtab-bar" role="tablist">
+          <button type="button" class="subtab-btn active" id="subtabLecture" role="tab" aria-selected="true">結構化講義</button>
+          <button type="button" class="subtab-btn" id="subtabAudit" role="tab" aria-selected="false">TBCL 本地查核與圖表</button>
+          <span class="sync-badge" id="syncBadge">尚未比對</span>
+        </div>
+
+        <!-- Sub-tab 1: Lecture -->
+        <div id="subpanelLecture">
+          <div class="output-toolbar">
+            <div class="tabs" role="tablist">
+              <button type="button" class="tab-btn active" id="tabPreview" role="tab" aria-selected="true">講義預覽</button>
+              <button type="button" class="tab-btn" id="tabRaw" role="tab" aria-selected="false">純淨 Markdown</button>
+            </div>
+            <div class="toolbar-right">
+              <div class="font-control" aria-label="字體大小調整">
+                <button type="button" id="btnFontDec" title="縮小字體">A-</button>
+                <span id="fontSizeLabel">16px</span>
+                <button type="button" id="btnFontInc" title="放大字體">A+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="module-checkbar hidden" id="moduleCheckbar" aria-label="六大模組完整度檢核"></div>
+
+          <div class="output-viewport" id="outputViewport">
+            <div class="empty-state" id="emptyState">
+              <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="12" y="10" width="48" height="52" rx="8" fill="#f2efe4" stroke="#1f3a56" stroke-width="2" />
+                <line x1="22" y1="24" x2="50" y2="24" stroke="#c39a4b" stroke-width="3" stroke-linecap="round" />
+                <line x1="22" y1="34" x2="46" y2="34" stroke="#9fb8c6" stroke-width="2.5" stroke-linecap="round" />
+                <line x1="22" y1="42" x2="48" y2="42" stroke="#9fb8c6" stroke-width="2.5" stroke-linecap="round" />
+                <line x1="22" y1="50" x2="38" y2="50" stroke="#9fb8c6" stroke-width="2.5" stroke-linecap="round" />
+              </svg>
+              <h3>準備好整理你的課堂筆記了嗎？</h3>
+              <p>貼上課堂素材並設定 Gemini API Key，系統會嚴格依照 TBCL 規範產出以下完整講義：</p>
+              <div class="roadmap-grid">
+                <div class="roadmap-item"><strong>TBCL 分級</strong>自動標註對應等級與 CEFR</div>
+                <div class="roadmap-item"><strong>1. 核心課文</strong>100% 保留原始敘事句串接</div>
+                <div class="roadmap-item"><strong>2. 核心詞彙</strong>純淨正體詞彙，無拼音雜訊</div>
+                <div class="roadmap-item"><strong>3. 情境對話</strong>主題句與全形 Ａ／Ｂ 輪次</div>
+                <div class="roadmap-item"><strong>4. 核心語法</strong>句型公式、原句與降維說明</div>
+                <div class="roadmap-item"><strong>5. 語法診斷室</strong>（x）偏誤與（o）正確對比</div>
+              </div>
+            </div>
+
+            <div class="loading-state" id="loadingState" style="display: none;">
+              <div class="spinner"></div>
+              <div style="font-weight: 700; font-size: 1.05rem;">正在依 TBCL 規範整理講義……</div>
+              <div class="field-hint">正在進行句子保真篩選、語法提取與偏誤對比分析</div>
+            </div>
+
+            <div class="tea-error" id="errorState" style="display: none;">
+              <svg width="58" height="58" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M22 14 C22 10, 26 10, 26 6" stroke="#b86f6f" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M32 14 C32 10, 36 10, 36 6" stroke="#c39a4b" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M16 24 H44 V38 C44 46 38 50 30 50 C22 50 16 46 16 38 Z" fill="#f3e8ce" stroke="#6b3f36" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M44 28 H48 C52 28 54 30 54 34 C54 38 52 40 48 40 H44" stroke="#6b3f36" stroke-width="2.5" fill="none"/>
+                <line x1="12" y1="54" x2="48" y2="54" stroke="#6b3f36" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+              <h3>喝茶時間到了</h3>
+              <p id="errorSummary">暫時無法完成講義生成，請先稍作休息，再檢查一下金鑰或網路連線。</p>
+              <div class="tea-error-detail" id="errorDetail"></div>
+              <div class="tea-error-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="btnRetry">重新嘗試</button>
+                <button type="button" class="btn btn-gold btn-sm" id="btnFocusKey">檢查金鑰設定</button>
+              </div>
+            </div>
+
+            <div class="handout-root" id="previewContainer" style="display: none;"></div>
+            <textarea class="raw-markdown" id="rawContainer" readonly style="display: none;" aria-label="純淨 Markdown 內容"></textarea>
+          </div>
+        </div>
+
+        <!-- Sub-tab 2: Local TBCL Audit & Charts (NO AI) -->
+        <div class="audit-viewport" id="subpanelAudit" style="display: none;">
+          <div class="audit-card">
+            <h3>生成來源與原稿保真度稽核（僅留存於本站，不送入 PDF）</h3>
+            <div class="pipeline-grid">
+              <div class="pipeline-step"><strong>1. 原稿鎖定</strong><span id="pfRawChars">0 字</span></div>
+              <div class="pipeline-step"><strong>2. 結構化轉化</strong><span>六大模組輸出</span></div>
+              <div class="pipeline-step"><strong>3. 本地三軌查核</strong><span id="pfDbReady">無 AI 介入</span></div>
+              <div class="pipeline-step"><strong>4. 純淨交接</strong><span>僅六大模組進 PDF</span></div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">原稿保真度</div>
+              <div class="kpi-val" id="kpiFidelity">—</div>
+              <div class="kpi-sub" id="kpiStripped">夾雜拼音/注音 0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">目標級別適配率</div>
+              <div class="kpi-val" id="kpiFit">—</div>
+              <div class="kpi-sub" id="kpiWdi">加權難度 WDI —</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">表外詞率（多字/總計）</div>
+              <div class="kpi-val" id="kpiOut">—</div>
+              <div class="kpi-sub" id="kpiOutRate">表外率 —</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">詞彙多樣性 (TTR)</div>
+              <div class="kpi-val" id="kpiTtr">—</div>
+              <div class="kpi-sub" id="kpiGrammarHit">語法候選 0 項</div>
+            </div>
+          </div>
+
+          <div class="audit-card">
+            <h3>科學化分布與 OLS 回歸分析</h3>
+            <div class="chart-grid-2">
+              <div class="chart-box">
+                <div class="chart-title">詞彙軌等別分布（不重複詞條數）</div>
+                <svg id="svgBar" viewBox="0 0 420 220"></svg>
+              </div>
+              <div class="chart-box">
+                <div class="chart-title">累積覆蓋率曲線（CDF vs. 95% 閾值）</div>
+                <svg id="svgCdf" viewBox="0 0 420 220"></svg>
+              </div>
+            </div>
+            <div class="chart-box" style="margin-top: 10px;">
+              <div class="chart-title" id="regTitle">漢字軌：書面字頻 vs. 口語字頻 OLS 回歸散佈圖</div>
+              <svg id="svgScatter" viewBox="0 0 780 220"></svg>
+            </div>
+          </div>
+
+          <div class="audit-card">
+            <div class="track-bar">
+              <div class="tabs">
+                <button type="button" class="tab-btn active" data-track="vocab">詞彙軌</button>
+                <button type="button" class="tab-btn" data-track="chars">漢字軌</button>
+                <button type="button" class="tab-btn" data-track="grammar">語法點軌</button>
+              </div>
+              <span class="field-hint">比對範圍：核心課文＋情境對話</span>
+            </div>
+            <div class="table-scroll">
+              <table class="audit-table">
+                <thead id="auditThead"></thead>
+                <tbody id="auditTbody">
+                  <tr><td colspan="4" style="color:var(--ink-muted);">完成講義生成後將自動執行本地三軌比對。</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="output-footer-bar">
+          <span id="outputStats">尚未生成內容</span>
+          <span>華語學起來｜轉化筆記與教材生成</span>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>華語學起來｜轉化筆記與教材生成 · 靜態網頁分享版</span>
+      <span>|</span>
+      <span>零伺服器成本，可部署於 GitHub Pages / Netlify</span>
+      <span>|</span>
+      <button type="button" class="link-btn" id="btnFooterHelp">API 金鑰教學</button>
+    </footer>
+  </div>
+
+  <!-- Modals -->
+  <div class="modal-backdrop" id="modalKeyHelp" role="dialog" aria-modal="true" aria-labelledby="modalKeyHelpTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalKeyHelpTitle">三步驟免費取得 Gemini API Key</h3>
+        <button type="button" class="modal-close" data-close="modalKeyHelp" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top: 0;">本網站為零成本靜態工具，每位使用者只需填入自己的免費 Gemini API Key，即可在個人免費額度內直接生成教材。</p>
+        <div class="step-card"><div class="step-num">1</div><div><strong>前往 Google AI Studio</strong><br />使用你的 Google 帳號登入 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--navy); font-weight: 600;">Google AI Studio API Key 頁面</a>。</div></div>
+        <div class="step-card"><div class="step-num">2</div><div><strong>建立 API Key</strong><br />點擊「Create API key」並複製以 <code>AIza</code> 開頭的金鑰。</div></div>
+        <div class="step-card"><div class="step-num">3</div><div><strong>貼回本網頁並儲存</strong><br />貼上金鑰後點「儲存金鑰」，再按「驗證並載入模型」。</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalGuide" role="dialog" aria-modal="true" aria-labelledby="modalGuideTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalGuideTitle">使用說明與五大模組規範</h3>
+        <button type="button" class="modal-close" data-close="modalGuide" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-top: 0;">本系統採「AI 生成六大模組 → 本地 TBCL 三軌查核與圖表（留存本站）→ 僅六大模組送往 PDF 編輯」一條龍架構[cite: 12]。</p>
+        <ol style="padding-left: 20px;">
+          <li><strong>TBCL 分級</strong>：標示對應級數、等級名稱與 CEFR 對照。</li>
+          <li><strong>1. 核心課文</strong>：100% 保留原始敘事句串接。</li>
+          <li><strong>2. 核心詞彙</strong>：半形逗號加空格分隔的純淨正體詞彙。</li>
+          <li><strong>3. 情境對話</strong>：主題句與全形 <code>Ａ：</code>、<code>Ｂ：</code> 輪次。</li>
+          <li><strong>4. 核心語法</strong>：句型公式、原句與降維說明。</li>
+          <li><strong>5. 語法診斷室</strong>：對比辨析、<code>（x）</code> 偏誤與 <code>（o）</code> 正確句。</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalHistory" role="dialog" aria-modal="true" aria-labelledby="modalHistoryTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalHistoryTitle">最近生成的講義紀錄（本機儲存）</h3>
+        <button type="button" class="modal-close" data-close="modalHistory" aria-label="關閉">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px;">
+          <span class="field-hint">最多保留最近 10 份講義於本機瀏覽器。</span>
+          <button type="button" class="btn btn-sm btn-danger-outline" id="btnClearHistory">全部清除</button>
+        </div>
+        <div id="historyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PDF_STUDIO_URL = './tbcl-pdf-review-main/index.html';
+      const PDF_PAYLOAD_KEY = 'imi_pdf_handoff_payload';
+
+      const SYSTEM_INSTRUCTION = `# 華語學起來｜轉化筆記與教材生成
+
+你是一位「專業華語教學架構秘書」，負責將老師雜亂的「課堂隨手筆記」、上課紀錄或文章素材，轉化為結構嚴謹、符合 **TBCL（臺灣華語文能力基準）** 標準的專業教學講義。你的輸出必須 **100% 符合 TBCL PDF 解析程式（\`tryLocalParse\`）的固定格式與符號規格**，否則下一階段的 PDF 網站將無法讀取例句與說明。
+
+## 觸發與輸入處理
+  * 使用者直接貼上上課紀錄、課堂筆記或文章純文本時，立即執行轉化，禁止任何開場白、結語、說明或代碼圍欄（不要輸出 \`\`\`markdown）。
+  * 若使用者輸入「\`強調＋(A語法名稱、B語法名稱...)\`」，在「4. 核心語法」與「5. 語法診斷室」模組中針對指定語法進行重點展開，但仍必須 100% 遵守下方格式規格。
+
+## 核心最高指導原則：零干擾原則 (Zero Interference Principle)
+1. 內容 100% 保真（防 AI 幻覺）：嚴禁修改、潤飾、增刪或重寫老師與學生的原始句子與措辭；學生偏誤句一律移入「5. 語法診斷室」作為 \`（x）\` 對比案例。
+2. 排版與文字純淨：一律使用「臺灣正體中文」，嚴禁夾雜拼音、注音或外語翻譯；嚴格排除「有＋動詞」與「用＋動詞」。
+
+## 逐項格式硬性規定
+1. 第一行 TBCL 分級：\`TBCL 第 X 級 / 等級名稱 (英文等級名稱)\`。
+2. 五大模組標題：\`### 1. 核心課文 (Core Text)\`、\`### 2. 核心詞彙 (Core Vocabulary)\`、\`### 3. 情境對話 (Situational Dialogue)\`、\`### 4. 核心語法 (Core Grammar)\`、\`### 5. 語法診斷室 (Grammar Diagnostics)\`。
+3. 模組 2 核心詞彙：半形逗號加空格 \`, \` 分隔。
+4. 模組 3 情境對話：\`主題：...\`、全形 \`Ａ：\`／\`Ｂ：\`、組間 \`---\`。
+5. 模組 4 核心語法：\`語法：...\`、\`* 例句：...\`、\`* 說明：...\`、區塊尾 \`---\`。
+6. 模組 5 語法診斷室：\`【辨析主題】：...\`、\`（x）\`、\`（o）\`、\`* 情境說明：...\`。`;
+
+      const SAMPLE_NOTE = `【公告】
+這次活動我們準備了好幾份獎品，還有現金獎金。
+只要參加比賽，隨時都可以來櫃臺領取紀念品。
+
+生詞：獎金 jiǎngjīn (cash prize)、獎品 jiǎngpǐn (gift/prize)、隨時 suíshí、櫃臺 guìtái、目的地 mùdìdì、目的 mùdì、準備 zhǔnbèi
+
+語法：
+1. 好幾＋量詞＋名詞（數量不只兩三個，感覺蠻多的）
+例：我們這次準備了好幾份獎品。
+2. 隨時都（任何時間都可以）
+例：只要參加比賽，隨時都可以來櫃臺領取紀念品。
+
+對話1：
+A: 你這個週末要去哪裡？旅遊的目的是什麼？
+B1: 我的目的是去臺南吃小吃，完全都準備好了，心裡也準備好了。 (x 學生講得太冗長，應該講「目的地」還是「目的」？要分辨)
+B2: 我的目的地是臺南，我想去那裡吃小吃，也放鬆一下。
+
+對話2：
+A: 這次比賽的第一名有什麼？
+B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可以抽。
+
+詞彙對比：
+獎金（錢） vs 獎品（東西、禮品）
+目的（想達到的目標） vs 目的地（要去的地方）`;
+
+      const STORAGE_KEYS = {
+        model: 'imi_tbcl_gemini_model',
+        modelsCache: 'imi_tbcl_models_cache',
+        fontSize: 'imi_tbcl_font_size',
+        history: 'imi_tbcl_history'
+      };
+      const MAX_HISTORY = 10;
+
+      let currentMarkdown = '';
+      let sessionApiKey = '';
+      let currentAbortController = null;
+      let timerInterval = null;
+      let apiPanelExpanded = true;
+      let activeSubtab = 'lecture';
+      let activeTab = 'preview';
+      let activeTrack = 'vocab';
+      let fontSize = 16;
+      let lastAudit = null;
+
+      const db = {
+        vocab: [],
+        chars: [],
+        grammar: [],
+        vocabMap: new Map(),
+        charMap: new Map(),
+        maxWordLen: 1,
+        ready: false
+      };
+
+      const els = {
+        apiSummaryToggle: document.getElementById('apiSummaryToggle'),
+        apiBody: document.getElementById('apiBody'),
+        apiToggleLabel: document.getElementById('apiToggleLabel'),
+        apiStatusBadge: document.getElementById('apiStatusBadge'),
+        apiStatusText: document.getElementById('apiStatusText'),
+        activeModelDisplay: document.getElementById('activeModelDisplay'),
+        dbStatusText: document.getElementById('dbStatusText'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        btnToggleKeyVisibility: document.getElementById('btnToggleKeyVisibility'),
+        modelSelect: document.getElementById('modelSelect'),
+        customModelWrap: document.getElementById('customModelWrap'),
+        customModelInput: document.getElementById('customModelInput'),
+        btnSaveKey: document.getElementById('btnSaveKey'),
+        btnVerifyKey: document.getElementById('btnVerifyKey'),
+        btnClearKey: document.getElementById('btnClearKey'),
+        btnOpenKeyHelp: document.getElementById('btnOpenKeyHelp'),
+        btnFooterHelp: document.getElementById('btnFooterHelp'),
+        btnOpenGuide: document.getElementById('btnOpenGuide'),
+        btnOpenHistory: document.getElementById('btnOpenHistory'),
+        historyCount: document.getElementById('historyCount'),
+        historyList: document.getElementById('historyList'),
+        btnClearHistory: document.getElementById('btnClearHistory'),
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('fileInput'),
+        notesInput: document.getElementById('notesInput'),
+        charCount: document.getElementById('charCount'),
+        emphasisInput: document.getElementById('emphasisInput'),
+        btnLoadSample: document.getElementById('btnLoadSample'),
+        btnClearInput: document.getElementById('btnClearInput'),
+        btnGenerate: document.getElementById('btnGenerate'),
+        btnCancel: document.getElementById('btnCancel'),
+        genTimer: document.getElementById('genTimer'),
+        btnCopyMd: document.getElementById('btnCopyMd'),
+        btnSendPdf: document.getElementById('btnSendPdf'),
+        subtabLecture: document.getElementById('subtabLecture'),
+        subtabAudit: document.getElementById('subtabAudit'),
+        syncBadge: document.getElementById('syncBadge'),
+        subpanelLecture: document.getElementById('subpanelLecture'),
+        subpanelAudit: document.getElementById('subpanelAudit'),
+        tabPreview: document.getElementById('tabPreview'),
+        tabRaw: document.getElementById('tabRaw'),
+        btnFontDec: document.getElementById('btnFontDec'),
+        btnFontInc: document.getElementById('btnFontInc'),
+        fontSizeLabel: document.getElementById('fontSizeLabel'),
+        moduleCheckbar: document.getElementById('moduleCheckbar'),
+        emptyState: document.getElementById('emptyState'),
+        loadingState: document.getElementById('loadingState'),
+        errorState: document.getElementById('errorState'),
+        errorSummary: document.getElementById('errorSummary'),
+        errorDetail: document.getElementById('errorDetail'),
+        btnRetry: document.getElementById('btnRetry'),
+        btnFocusKey: document.getElementById('btnFocusKey'),
+        previewContainer: document.getElementById('previewContainer'),
+        rawContainer: document.getElementById('rawContainer'),
+        outputStats: document.getElementById('outputStats'),
+        pfRawChars: document.getElementById('pfRawChars'),
+        pfDbReady: document.getElementById('pfDbReady'),
+        kpiFidelity: document.getElementById('kpiFidelity'),
+        kpiStripped: document.getElementById('kpiStripped'),
+        kpiFit: document.getElementById('kpiFit'),
+        kpiWdi: document.getElementById('kpiWdi'),
+        kpiOut: document.getElementById('kpiOut'),
+        kpiOutRate: document.getElementById('kpiOutRate'),
+        kpiTtr: document.getElementById('kpiTtr'),
+        kpiGrammarHit: document.getElementById('kpiGrammarHit'),
+        regTitle: document.getElementById('regTitle'),
+        auditThead: document.getElementById('auditThead'),
+        auditTbody: document.getElementById('auditTbody'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      function showToast(msg, isError) {
+        const div = document.createElement('div');
+        div.className = 'toast' + (isError ? ' error' : '');
+        div.textContent = msg;
+        els.toastContainer.appendChild(div);
+        setTimeout(() => {
+          div.style.opacity = '0';
+          div.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => div.remove(), 260);
+        }, 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function safeInlineFormat(text) {
+        let escaped = escapeHtml(text);
+        escaped = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        escaped = escaped.replace(/`([^`]+)`/g, '<code style="background:#f1eee4;padding:1px 5px;border-radius:4px;font-size:0.92em;">$1</code>');
+        return escaped;
+      }
+
+      function setApiPanelExpanded(expanded) {
+        apiPanelExpanded = expanded;
+        els.apiBody.classList.toggle('collapsed', !expanded);
+        els.apiSummaryToggle.setAttribute('aria-expanded', String(expanded));
+        els.apiToggleLabel.textContent = expanded ? '收合設定 ▲' : '展開設定 ▼';
+      }
+
+      function getApiKey() {
+        return (els.apiKeyInput.value || localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim();
+      }
+
+      function getSelectedModel() {
+        return els.modelSelect.value === '__custom__' ? (els.customModelInput.value || '').trim() : els.modelSelect.value;
+      }
+
+      function updateApiStatus(type, text) {
+        els.apiStatusBadge.className = 'status-badge ' + (type === 'ready' ? 'status-ready' : type === 'error' ? 'status-error' : 'status-empty');
+        els.apiStatusText.textContent = text;
+        const model = getSelectedModel();
+        els.activeModelDisplay.textContent = (type === 'ready' && model) ? `目前模型：${model}` : '';
+      }
+
+      function updateFontSize(newSize) {
+        fontSize = Math.max(14, Math.min(26, newSize));
+        document.documentElement.style.setProperty('--output-font-size', fontSize + 'px');
+        els.fontSizeLabel.textContent = fontSize + 'px';
+        localStorage.setItem(STORAGE_KEYS.fontSize, String(fontSize));
+      }
+
+      function updateCharCount() {
+        const len = els.notesInput.value.length;
+        els.charCount.textContent = len.toLocaleString('zh-TW') + ' 字';
+        els.pfRawChars.textContent = `${len} 字`;
+      }
+
+      function populateModelSelect(models, preferred) {
+        const prev = preferred || localStorage.getItem(STORAGE_KEYS.model) || 'gemini-3.5-flash-lite';
+        els.modelSelect.innerHTML = '';
+        Array.from(new Set(models)).forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m;
+          opt.textContent = m;
+          els.modelSelect.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = '手動輸入其他模型名稱...';
+        els.modelSelect.appendChild(customOpt);
+        if (Array.from(els.modelSelect.options).some(o => o.value === prev)) {
+          els.modelSelect.value = prev;
+          els.customModelWrap.classList.remove('show');
+        } else {
+          els.modelSelect.value = models[0] || '__custom__';
+        }
+      }
+
+      function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+      function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+      document.querySelectorAll('.modal-close').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', e => { if (e.target === backdrop) backdrop.classList.remove('open'); }));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open')); });
+
+      function loadHistory() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.history) || '[]');
+          return Array.isArray(parsed) ? parsed : [];
+        } catch { return []; }
+      }
+
+      function renderHistoryBadge() { els.historyCount.textContent = String(loadHistory().length); }
+
+      function saveHistoryItem(notePreview, emphasis, markdown, model) {
+        const items = loadHistory();
+        const firstLine = (markdown.split('\n').find(l => l.trim()) || 'TBCL 講義').trim().slice(0, 60);
+        items.unshift({
+          id: Date.now(),
+          createdAt: new Date().toLocaleString('zh-TW', { hour12: false }),
+          title: firstLine,
+          noteSnippet: notePreview.trim().slice(0, 48).replace(/\s+/g, ' '),
+          emphasis: emphasis || '',
+          model: model || '',
+          markdown,
+          rawNote: notePreview
+        });
+        try { localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(items.slice(0, MAX_HISTORY))); } catch {}
+        renderHistoryBadge();
+      }
+
+      function renderHistoryModal() {
+        const items = loadHistory();
+        els.historyList.innerHTML = '';
+        if (items.length === 0) {
+          els.historyList.innerHTML = '<p style="text-align:center;color:var(--ink-muted);padding:20px 0;">目前尚無生成紀錄。</p>';
+          return;
+        }
+        items.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'history-item';
+          const meta = document.createElement('div');
+          meta.className = 'history-item-meta';
+          meta.innerHTML = `<div class="history-item-title">${escapeHtml(item.title)}</div><div class="history-item-sub">${escapeHtml(item.createdAt)}${item.noteSnippet ? ' ｜ ' + escapeHtml(item.noteSnippet) + '...' : ''}</div>`;
+          const btns = document.createElement('div');
+          btns.style.display = 'flex';
+          btns.style.gap = '6px';
+
+          const loadBtn = document.createElement('button');
+          loadBtn.type = 'button';
+          loadBtn.className = 'btn btn-sm btn-primary';
+          loadBtn.textContent = '載入';
+          loadBtn.addEventListener('click', () => {
+            if (item.rawNote) { els.notesInput.value = item.rawNote; updateCharCount(); }
+            els.emphasisInput.value = item.emphasis || '';
+            displayOutput(item.markdown);
+            runLocalAudit(item.rawNote || els.notesInput.value, item.markdown);
+            closeModal('modalHistory');
+            showToast('已載入歷史講義');
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-sm btn-danger-outline';
+          delBtn.textContent = '刪除';
+          delBtn.addEventListener('click', () => {
+            const next = loadHistory().filter(x => x.id !== item.id);
+            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(next));
+            renderHistoryBadge();
+            renderHistoryModal();
+          });
+
+          btns.appendChild(loadBtn);
+          btns.appendChild(delBtn);
+          row.appendChild(meta);
+          row.appendChild(btns);
+          els.historyList.appendChild(row);
+        });
+      }
+
+      // ============================================================
+      // Local TBCL Databases (NO AI)
+      // ============================================================
+      function unwrapArray(d) {
+        if (Array.isArray(d)) return d;
+        if (d && typeof d === 'object') {
+          for (const k of ['data', 'items', 'rows', 'records', 'vocab', 'char', 'chars', 'grammar']) {
+            if (Array.isArray(d[k])) return d[k];
+          }
+          const first = Object.values(d).find(Array.isArray);
+          if (first) return first;
+        }
+        return null;
+      }
+
+      async function loadLocalDatabases() {
+        const targets = [
+          ['vocab', './tbcl-vocab-2026.json'],
+          ['chars', './tbcl-char-111.json'],
+          ['grammar', './tbcl-grammar-112.json']
+        ];
+        const parts = [];
+        let okCount = 0;
+
+        for (const [key, url] of targets) {
+          try {
+            const res = await fetch(`${url}?v=${Date.now()}`, { cache: 'no-store' });
+            if (!res.ok) { parts.push(`${key}:HTTP ${res.status}`); continue; }
+            const arr = unwrapArray(await res.json());
+            if (!arr) { parts.push(`${key}:格式錯`); continue; }
+            db[key] = arr;
+            okCount++;
+            parts.push(`${key}:${arr.length}筆`);
+          } catch {
+            parts.push(`${key}:解析錯`);
+          }
+        }
+
+        db.vocabMap.clear();
+        let maxLen = 1;
+        for (const item of db.vocab) {
+          const rawWord = String(item['詞語'] || item.word || item.text || '').trim();
+          if (!rawWord) continue;
+          const variants = rawWord.replace(/\d+$/, '').split(/[／/]/).map(s => s.trim()).filter(Boolean);
+          const entry = {
+            seq: item['序號'] || item.seq || '',
+            word: rawWord,
+            level: item['等級'] || item.level || '',
+            zy: item['注音'] || item.zy || '',
+            py: item['漢語拼音'] || item.py || ''
+          };
+          for (const v of variants) {
+            if (!db.vocabMap.has(v)) db.vocabMap.set(v, entry);
+            if (v.length > maxLen) maxLen = v.length;
+          }
+        }
+        db.maxWordLen = Math.min(maxLen, 8);
+
+        db.charMap.clear();
+        for (const item of db.chars) {
+          const ch = String(item.char || item['漢字'] || '').trim();
+          if (!ch) continue;
+          db.charMap.set(ch, {
+            char: ch,
+            band: item.band || '',
+            level: item.level || '',
+            writtenFreq: Number(item.writtenFreq || 0),
+            spokenFreq: Number(item.spokenFreq || 0)
+          });
+        }
+
+        db.ready = okCount === 3;
+        els.dbStatusText.textContent = `TBCL 本地庫：${parts.join(' | ')}`;
+        els.pfDbReady.textContent = db.ready ? '三軌已就緒' : '部分未載入';
+      }
+
+      function levelRank(str = '') {
+        const m = String(str).match(/([1-7])/);
+        return m ? Number(m[1]) : 99;
+      }
+
+      function extractSixModulesMarkdown(md) {
+        const m = md.match(/(?:^|\n)(?:TBCL\s*第|#{1,3}\s*1\.\s*核心課文)[\s\S]*/);
+        return (m ? m[0] : md).trim();
+      }
+
+      function extractAuditText(md, rawFallback) {
+        const s1 = md.match(/###\s*1\.\s*核心課文[\s\S]*?(?=\n###\s*2\.|$)/);
+        const s3 = md.match(/###\s*3\.\s*情境對話[\s\S]*?(?=\n###\s*4\.|$)/);
+        const text = [s1 ? s1[0] : '', s3 ? s3[0] : '']
+          .join('\n')
+          .replace(/###\s*\d\.\s*[^\n]+/g, '')
+          .replace(/主題：[^\n]+/g, '')
+          .replace(/^[ＡＢAB]：/gm, '')
+          .replace(/---/g, '')
+          .trim();
+        return text || rawFallback;
+      }
+
+      function computeOls(pts) {
+        const n = pts.length;
+        if (n < 2) return { a: 1, b: 0, r2: 0, pts };
+        const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+        const my = pts.reduce((s, p) => s + p.y, 0) / n;
+        let num = 0, dx2 = 0, dy2 = 0;
+        for (const p of pts) {
+          const dx = p.x - mx, dy = p.y - my;
+          num += dx * dy; dx2 += dx * dx; dy2 += dy * dy;
+        }
+        const a = dx2 ? num / dx2 : 0;
+        const b = my - a * mx;
+        const r2 = (dx2 && dy2) ? Math.pow(num / Math.sqrt(dx2 * dy2), 2) : 0;
+        return { a, b, r2, pts };
+      }
+
+      function runLocalAudit(rawText, markdown) {
+        const auditText = extractAuditText(markdown, rawText);
+        const vocabCounts = new Map();
+        let i = 0;
+        while (i < auditText.length) {
+          const ch = auditText[i];
+          if (!/[\u4e00-\u9fff]/.test(ch)) { i++; continue; }
+          let matched = null, lenMatched = 1;
+          const maxL = Math.min(db.maxWordLen, auditText.length - i);
+          for (let l = maxL; l >= 2; l--) {
+            const sub = auditText.slice(i, i + l);
+            if (db.vocabMap.has(sub)) { matched = db.vocabMap.get(sub); lenMatched = l; break; }
+          }
+          if (!matched && db.vocabMap.has(ch)) matched = db.vocabMap.get(ch);
+          const key = matched ? matched.word : ch;
+          const prev = vocabCounts.get(key) || { text: key, count: 0, out: !matched, entry: matched || null };
+          prev.count += 1;
+          vocabCounts.set(key, prev);
+          i += lenMatched;
+        }
+        const vocabRows = [...vocabCounts.values()].sort((a, b) => (b.out - a.out) || (b.count - a.count));
+
+        const charCounts = new Map();
+        for (const ch of [...auditText].filter(c => /[\u4e00-\u9fff]/.test(c))) {
+          const prev = charCounts.get(ch) || { char: ch, count: 0, entry: db.charMap.get(ch) || null };
+          prev.count += 1;
+          charCounts.set(ch, prev);
+        }
+        const charRows = [...charCounts.values()].sort((a, b) => b.count - a.count);
+
+        const grammarHits = [];
+        for (const g of db.grammar) {
+          const kws = Array.isArray(g.keywords) ? g.keywords : [];
+          const hit = kws.filter(k => k && k !== '--' && auditText.includes(k));
+          if (hit.length) grammarHits.push({ ...g, matchedKw: hit });
+        }
+
+        const levelMatch = markdown.match(/TBCL\s*第\s*([1-7])\s*級/);
+        const targetLevel = levelMatch ? Number(levelMatch[1]) : 4;
+        const uniqueTotal = vocabRows.length;
+        const tokenTotal = vocabRows.reduce((s, r) => s + r.count, 0);
+        const outRows = vocabRows.filter(r => r.out);
+        const outMulti = outRows.filter(r => [...r.text].length >= 2).length;
+        const outRate = uniqueTotal ? (outRows.length / uniqueTotal) * 100 : 0;
+        const ttr = tokenTotal ? uniqueTotal / tokenTotal : 0;
+
+        let fitCount = 0, wSum = 0, wTok = 0;
+        const buckets = new Map();
+        for (const r of vocabRows) {
+          const lbl = r.out ? '表外' : (r.entry.level || '未標示');
+          buckets.set(lbl, (buckets.get(lbl) || 0) + 1);
+          const rank = r.out ? 8 : levelRank(r.entry.level);
+          if (!r.out && rank <= targetLevel) fitCount++;
+          if (!r.out && rank <= 7) { wSum += rank * r.count; wTok += r.count; }
+        }
+        const fitRate = uniqueTotal ? (fitCount / uniqueTotal) * 100 : 0;
+        const wdi = wTok ? wSum / wTok : 0;
+
+        const normRaw = [...new Set([...rawText.replace(/[A-Za-zāáǎàēéěèīíǐìōóǒòūúüǖǘǚǜńňǹ\s\p{P}]/gu, '')])];
+        const normAudit = auditText.replace(/[A-Za-zāáǎàēéěèīíǐìōóǒòūúüǖǘǚǜńňǹ\s\p{P}]/gu, '');
+        const fidelity = normRaw.length ? (normRaw.filter(c => normAudit.includes(c)).length / normRaw.length) * 100 : 100;
+        const stripped = (rawText.match(/[A-Za-zāáǎàēéěèīíǐìōóǒòūúüǖǘǚǜńňǹ]+/g) || []).length;
+
+        const pts = charRows
+          .filter(r => r.entry && (r.entry.writtenFreq > 0 || r.entry.spokenFreq > 0))
+          .map(r => ({ x: Math.log10(r.entry.writtenFreq + 1), y: Math.log10(r.entry.spokenFreq + 1) }));
+        const reg = computeOls(pts);
+
+        lastAudit = { targetLevel, vocabRows, charRows, grammarHits, buckets: [...buckets.entries()].sort((a, b) => levelRank(a[0]) - levelRank(b[0])), reg };
+
+        els.kpiFidelity.textContent = `${fidelity.toFixed(1)}%`;
+        els.kpiStripped.textContent = `夾雜拼音/注音 ${stripped} 處`;
+        els.kpiFit.textContent = `${fitRate.toFixed(1)}%`;
+        els.kpiWdi.textContent = `加權難度 WDI ${wdi.toFixed(2)}`;
+        els.kpiOut.textContent = `${outMulti} / ${outRows.length}`;
+        els.kpiOutRate.textContent = `表外率 ${outRate.toFixed(1)}%`;
+        els.kpiTtr.textContent = ttr.toFixed(3);
+        els.kpiGrammarHit.textContent = `語法候選 ${grammarHits.length} 項`;
+
+        drawBar(lastAudit.buckets);
+        drawCdf(vocabRows, targetLevel);
+        drawScatter(reg);
+        renderTrackTable();
+        els.syncBadge.textContent = '已同步最新講義';
+      }
+
+      function drawBar(buckets) {
+        const svg = document.getElementById('svgBar');
+        const maxV = Math.max(1, ...buckets.map(([, v]) => v));
+        const h = Math.max(220, buckets.length * 16 + 24);
+        svg.setAttribute('viewBox', `0 0 420 ${h}`);
+        svg.innerHTML = buckets.map(([lbl, val], idx) => {
+          const y = 12 + idx * 16;
+          const w = (val / maxV) * 240;
+          const fill = lbl === '表外' ? '#b86f6f' : (lbl.includes('精熟') ? '#1f3a56' : (lbl.includes('進階') ? '#5c7f9c' : '#c39a4b'));
+          return `<text x="4" y="${y + 11}" font-size="10.5" fill="#2a333b">${lbl}</text><rect x="108" y="${y + 2}" width="${w.toFixed(1)}" height="10" rx="2" fill="${fill}"/><text x="${114 + w}" y="${y + 11}" font-size="10" fill="#5c6770">${val}</text>`;
+        }).join('');
+      }
+
+      function drawCdf(vocabRows, targetLevel) {
+        const svg = document.getElementById('svgCdf');
+        const total = Math.max(1, vocabRows.length);
+        let cum = 0;
+        const pts = [1, 2, 3, 4, 5, 6, 7].map((lvl, idx) => {
+          cum += vocabRows.filter(r => !r.out && levelRank(r.entry.level) === lvl).length;
+          return { lvl, x: 44 + idx * 54, y: 185 - ((cum / total) * 100 / 100) * 155 };
+        });
+        const y95 = 185 - 0.95 * 155;
+        const tPt = pts.find(p => p.lvl === targetLevel);
+        svg.innerHTML = `
+          <line x1="44" y1="30" x2="44" y2="185" stroke="#c8bfa8"/>
+          <line x1="44" y1="185" x2="395" y2="185" stroke="#c8bfa8"/>
+          <line x1="44" y1="${y95.toFixed(1)}" x2="395" y2="${y95.toFixed(1)}" stroke="#b86f6f" stroke-dasharray="4 3"/>
+          <polyline fill="none" stroke="#1f3a56" stroke-width="2.2" points="${pts.map(p => `${p.x},${p.y.toFixed(1)}`).join(' ')}"/>
+          ${tPt ? `<line x1="${tPt.x}" y1="30" x2="${tPt.x}" y2="185" stroke="#c39a4b" stroke-dasharray="3 3"/>` : ''}
+          ${pts.map(p => `<circle cx="${p.x}" cy="${p.y.toFixed(1)}" r="3.5" fill="${p.lvl === targetLevel ? '#c39a4b' : '#1f3a56'}"/><text x="${p.x - 10}" y="202" font-size="10" fill="#5c6770">L${p.lvl}</text>`).join('')}
+        `;
+      }
+
+      function drawScatter(reg) {
+        const svg = document.getElementById('svgScatter');
+        const { a, b, r2, pts } = reg;
+        els.regTitle.textContent = `漢字軌：書面字頻 vs. 口語字頻 OLS 回歸（ŷ = ${a.toFixed(2)}x + ${b.toFixed(2)}，R² = ${r2.toFixed(3)}，n = ${pts.length}）`;
+        const x0 = 56, x1 = 755, y0 = 192, y1 = 22;
+        const maxX = Math.max(4.8, ...pts.map(p => p.x));
+        const maxY = Math.max(4.8, ...pts.map(p => p.y));
+        const sx = x => x0 + (x / maxX) * (x1 - x0);
+        const sy = y => y0 - (y / maxY) * (y0 - y1);
+        svg.innerHTML = `
+          <line x1="${x0}" y1="${y1}" x2="${x0}" y2="${y0}" stroke="#c8bfa8"/>
+          <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="#c8bfa8"/>
+          <line x1="${sx(0)}" y1="${sy(b).toFixed(1)}" x2="${sx(maxX)}" y2="${sy(a * maxX + b).toFixed(1)}" stroke="#c39a4b" stroke-width="2"/>
+          ${pts.slice(0, 180).map(p => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3" fill="#1f3a56" fill-opacity="0.65"/>`).join('')}
+        `;
+      }
+
+      function renderTrackTable() {
+        if (!lastAudit) return;
+        if (activeTrack === 'vocab') {
+          els.auditThead.innerHTML = '<tr><th>詞語</th><th>等級</th><th>注音 / 拼音</th><th>次數</th></tr>';
+          els.auditTbody.innerHTML = lastAudit.vocabRows.slice(0, 120).map(r => `<tr><td>${escapeHtml(r.text)}</td><td>${r.out ? '<span class="tag-out">表外</span>' : `<span class="tag-in">${escapeHtml(r.entry.level)}</span>`}</td><td>${r.entry ? `${escapeHtml(r.entry.zy)} / ${escapeHtml(r.entry.py)}` : '—'}</td><td>${r.count}</td></tr>`).join('');
+        } else if (activeTrack === 'chars') {
+          els.auditThead.innerHTML = '<tr><th>漢字</th><th>等級</th><th>書面 / 口語</th><th>次數</th></tr>';
+          els.auditTbody.innerHTML = lastAudit.charRows.slice(0, 120).map(r => `<tr><td>${escapeHtml(r.char)}</td><td>${r.entry ? `<span class="tag-in">${escapeHtml(r.entry.band)} ${escapeHtml(r.entry.level)}</span>` : '<span class="tag-out">表外</span>'}</td><td>${r.entry ? `${escapeHtml(r.entry.writtenFreq)} / ${escapeHtml(r.entry.spokenFreq)}` : '—'}</td><td>${r.count}</td></tr>`).join('');
+        } else {
+          els.auditThead.innerHTML = '<tr><th>語法點</th><th>等級</th><th>命中關鍵詞</th><th>例句</th></tr>';
+          els.auditTbody.innerHTML = lastAudit.grammarHits.slice(0, 100).map(g => `<tr><td>${escapeHtml(g.name)}</td><td><span class="tag-in">${escapeHtml(g.band)} ${escapeHtml(g.level)}</span></td><td>${escapeHtml(g.matchedKw.join('、'))}</td><td>${escapeHtml(g.example || '')}</td></tr>`).join('');
+        }
+      }
+
+      // ============================================================
+      // Preserved v8 cleanModelOutput & renderHandoutHtml
+      // ============================================================
+      function cleanModelOutput(raw) {
+        let text = String(raw || '').replace(/\r\n?/g, '\n').trim();
+
+        const fencedBlock = text.match(/```(?:markdown|md)?\s*\n([\s\S]*?)\n```/i);
+        if (fencedBlock && /^\s*(?:#{1,4}\s*)?(?:\*\*)?\s*TBCL\b/im.test(fencedBlock[1])) {
+          text = fencedBlock[1].trim();
+        } else {
+          const outerFence = text.match(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/i);
+          if (outerFence) text = outerFence[1].trim();
+        }
+
+        const allLines = text.split('\n');
+        const tbclIdx = allLines.findIndex(l => /^\s*(?:#{1,4}\s*)?(?:\*\*)?\s*TBCL\b/i.test(l));
+        const workingLines = tbclIdx >= 0 ? allLines.slice(tbclIdx) : allLines;
+
+        const CANONICAL_HEADINGS = {
+          1: '### 1. 核心課文 (Core Text)',
+          2: '### 2. 核心詞彙 (Core Vocabulary)',
+          3: '### 3. 情境對話 (Situational Dialogue)',
+          4: '### 4. 核心語法 (Core Grammar)',
+          5: '### 5. 語法診斷室 (Grammar Diagnostics)'
+        };
+
+        function matchSectionNumber(line) {
+          const t = line.trim().replace(/^\*\*|\*\*$/g, '').trim();
+          const m = t.match(/^#{1,5}\s*(?:\*\*)?([1-5１-５])\s*[.、．\s ]*([^（(]*)/);
+          if (m) {
+            const digit = m[1].replace(/[１-５]/g, ch => String(ch.charCodeAt(0) - 0xFF10));
+            return Number(digit);
+          }
+          if (/^#{1,5}\s*核心[課课]文/.test(t)) return 1;
+          if (/^#{1,5}\s*核心[詞词][彙汇]/.test(t)) return 2;
+          if (/^#{1,5}\s*情境[對对][話话]/.test(t)) return 3;
+          if (/^#{1,5}\s*核心[語语]法/.test(t)) return 4;
+          if (/^#{1,5}\s*[語语]法[診诊][斷断]室/.test(t)) return 5;
+          return 0;
+        }
+
+        let tbclLine = '';
+        const sections = {};
+        let curSec = 0;
+
+        for (let i = 0; i < workingLines.length; i++) {
+          const rawLine = workingLines[i];
+          if (/^\s*```/.test(rawLine)) {
+            if (curSec > 0) break;
+            continue;
+          }
+          const secNum = matchSectionNumber(rawLine);
+          if (secNum) {
+            curSec = secNum;
+            if (!sections[curSec]) sections[curSec] = [];
+            continue;
+          }
+          if (curSec === 0) {
+            const trimmed = rawLine.trim();
+            if (!tbclLine && trimmed) {
+              tbclLine = trimmed
+                .replace(/^#{1,4}\s*/, '')
+                .replace(/^\*\*|\*\*$/g, '')
+                .replace(/^TBCL\s*第\s*([0-9一二三四五六七X]+)\s*級/i, 'TBCL 第 $1 級')
+                .replace(/\s*\/\s*/, ' / ')
+                .replace(/\s*（([^）]+)）\s*$/, ' ($1)')
+                .replace(/\s+\(/, ' (')
+                .trim();
+            }
+          } else {
+            sections[curSec].push(rawLine);
+          }
+        }
+
+        if (Object.keys(sections).length === 0) return text;
+
+        const trimEdgeBlanksAndRules = (lines) => {
+          let start = 0, end = lines.length;
+          while (start < end && (!lines[start].trim() || /^-{3,}$|^\*{3,}$/.test(lines[start].trim()))) start++;
+          while (end > start && (!lines[end - 1].trim() || /^-{3,}$|^\*{3,}$/.test(lines[end - 1].trim()))) end--;
+          return lines.slice(start, end);
+        };
+
+        const cleanBoldEdges = (s) => s.trim().replace(/^\*\*([\s\S]*)\*\*$/, '$1').replace(/^\*\*|\*\*$/g, '').trim();
+        const normalizeSpeakerPrefix = (line) => {
+          const m = line.match(/^(?:[-*•]\s+)?(?:\*\*)?([ＡＢAB])(?:\*\*)?\s*[：:]\s*(.*)$/);
+          if (!m) return line;
+          const sp = (m[1] === 'A' || m[1] === 'Ａ') ? 'Ａ' : 'Ｂ';
+          return `${sp}：${m[2]}`;
+        };
+
+        let sec1Out = '';
+        if (sections[1]) {
+          sec1Out = trimEdgeBlanksAndRules(sections[1]).map(l => l.trim() ? normalizeSpeakerPrefix(l.trim()) : '').join('\n').replace(/\n{3,}/g, '\n\n');
+        }
+
+        let sec2Out = '';
+        if (sections[2]) {
+          const vocabTokens = [];
+          trimEdgeBlanksAndRules(sections[2]).forEach(l => {
+            const t = l.trim().replace(/^[-*•]\s+/, '');
+            if (!t || /^-{3,}$/.test(t)) return;
+            t.split(/[,，、]/).forEach(tok => {
+              const cleaned = cleanBoldEdges(tok).replace(/[。.,，、]+$/, '').trim();
+              if (cleaned) vocabTokens.push(cleaned);
+            });
+          });
+          sec2Out = vocabTokens.join(', ');
+        }
+
+        let sec3Out = '';
+        if (sections[3]) {
+          const lines3 = [];
+          sections[3].forEach(l => {
+            const t = l.trim();
+            if (!t) return;
+            if (/^-{3,}$|^\*{3,}$/.test(t)) {
+              if (lines3.length > 0 && lines3[lines3.length - 1] !== '---') lines3.push('---');
+              return;
+            }
+            const topicMatch = t.match(/^(?:[-*•]\s+)?(?:\*\*)?主題(?:\*\*)?\s*[：:]\s*(.*)$/);
+            if (topicMatch) {
+              lines3.push(`主題：${cleanBoldEdges(topicMatch[1]).replace(/[？?]+$/, '').trim()}`);
+              return;
+            }
+            lines3.push(normalizeSpeakerPrefix(t));
+          });
+          while (lines3.length > 0 && lines3[lines3.length - 1] === '---') lines3.pop();
+          sec3Out = lines3.join('\n');
+        }
+
+        let sec4Out = '';
+        if (sections[4]) {
+          const blocks = [];
+          let curBlock = null;
+          const pushBlock = () => { if (curBlock && curBlock.length > 0) blocks.push(curBlock); curBlock = null; };
+          sections[4].forEach(l => {
+            const t = l.trim();
+            if (!t || /^-{3,}$|^\*{3,}$/.test(t)) return;
+            const gramMatch = t.match(/^(?:#{1,4}\s*)?(?:[-*•]\s*)?(?:[0-9]+[.)、．]\s*)?(?:\*\*)?(語法|语法)(?:\*\*)?\s*[：:]\s*(.*)$/);
+            if (gramMatch) {
+              pushBlock();
+              const name = cleanBoldEdges(gramMatch[2]).replace(/^`|`$/g, '').replace(/……|…|．．．/g, '...').replace(/\s*（([^）]+)）\s*$/, ' ($1)').trim();
+              curBlock = [`語法：${name}`];
+              return;
+            }
+            const exMatch = t.match(/^(?:[-*•]\s*)?(?:\*\*)?例句\s*[0-9]*(?:\*\*)?\s*[：:]\s*(.*)$/);
+            if (exMatch) {
+              const exText = cleanBoldEdges(exMatch[1]).replace(/^[ＡＢAB甲乙]\s*[：:]\s*/, '').trim();
+              if (!curBlock) curBlock = [];
+              curBlock.push(`* 例句：${exText}`);
+              return;
+            }
+            const descMatch = t.match(/^(?:[-*•]\s*)?(?:\*\*)?(說明|说明)(?:\*\*)?\s*[：:]\s*(.*)$/);
+            if (descMatch) {
+              if (!curBlock) curBlock = [];
+              curBlock.push(`* 說明：${cleanBoldEdges(descMatch[2])}`);
+              return;
+            }
+            if (!curBlock) curBlock = [];
+            curBlock.push(t);
+          });
+          pushBlock();
+          if (blocks.length > 0) sec4Out = blocks.map(b => b.join('\n')).join('\n---\n\n') + '\n---';
+        }
+
+        let sec5Out = '';
+        if (sections[5]) {
+          const blocks = [];
+          let curBlock = null;
+          const pushBlock = () => { if (curBlock && curBlock.length > 0) blocks.push(curBlock); curBlock = null; };
+          trimEdgeBlanksAndRules(sections[5]).forEach(l => {
+            const t = l.trim();
+            if (!t || /^-{3,}$|^\*{3,}$/.test(t)) return;
+            const themeMatch = t.match(/^(?:#{1,4}\s*)?(?:[-*•]\s*)?(?:[0-9]+[.)、．]\s*)?(?:\*\*)?【辨析主[題题]】(?:\*\*)?\s*[：:]\s*(.*)$/);
+            if (themeMatch) {
+              pushBlock();
+              curBlock = [`【辨析主題】：${cleanBoldEdges(themeMatch[1]).replace(/\s*(?:vs\.?|VS\.?|Vs\.?)\s*/g, ' vs ').trim()}`];
+              return;
+            }
+            const noteMatch = t.match(/^(?:[-*•]\s*)?(?:\*\*)?情境[說说]明(?:\*\*)?\s*[：:]\s*(.*)$/);
+            if (noteMatch) {
+              if (!curBlock) curBlock = [];
+              curBlock.push(`* 情境說明：${cleanBoldEdges(noteMatch[1])}`);
+              return;
+            }
+            const wrongMatch = t.match(/^(?:[-*•]\s*)?([\s\S]*?)\s*[（(]\s*[xX×✗✘]\s*[）)]\s*$/);
+            if (wrongMatch) {
+              if (!curBlock) curBlock = [];
+              curBlock.push(`${wrongMatch[1].trim()}（x）`);
+              return;
+            }
+            const rightMatch = t.match(/^(?:[-*•]\s*)?([\s\S]*?)\s*[（(]\s*[oO○✓✔]\s*[）)]\s*$/);
+            if (rightMatch) {
+              if (!curBlock) curBlock = [];
+              curBlock.push(`${rightMatch[1].trim()}（o）`);
+              return;
+            }
+            if (!curBlock) curBlock = [];
+            curBlock.push(t);
+          });
+          pushBlock();
+          if (blocks.length > 0) sec5Out = blocks.map(b => b.join('\n')).join('\n\n');
+        }
+
+        const parts = [];
+        if (tbclLine) parts.push(tbclLine);
+        [1, 2, 3, 4, 5].forEach(num => {
+          if (!sections[num]) return;
+          const bodyMap = { 1: sec1Out, 2: sec2Out, 3: sec3Out, 4: sec4Out, 5: sec5Out };
+          parts.push(bodyMap[num] ? `${CANONICAL_HEADINGS[num]}\n${bodyMap[num]}` : CANONICAL_HEADINGS[num]);
+        });
+        return parts.join('\n\n');
+      }
+
+      function computeModuleChecklist(md) {
+        const checks = [
+          { label: 'TBCL 分級', ok: /^TBCL\s*第?\s*[0-9一二三四五六七X]+/m.test(md) },
+          { label: '1. 核心課文', ok: /###\s*1\.\s*核心課文/.test(md) },
+          { label: '2. 核心詞彙', ok: /###\s*2\.\s*核心詞彙/.test(md) },
+          { label: '3. 情境對話', ok: /###\s*3\.\s*情境對話/.test(md) },
+          { label: '4. 核心語法', ok: /###\s*4\.\s*核心語法/.test(md) },
+          { label: '5. 語法診斷室', ok: /###\s*5\.\s*語法診斷室/.test(md) }
+        ];
+        els.moduleCheckbar.innerHTML = checks.map(c => `<span class="check-pill ${c.ok ? 'ok' : ''}">${c.ok ? '✓ ' : '○ '}${c.label}</span>`).join('');
+        els.moduleCheckbar.classList.remove('hidden');
+      }
+
+      function classifySection(heading) {
+        if (/1\.\s*核心課文/.test(heading)) return 'sec-text';
+        if (/2\.\s*核心詞彙/.test(heading)) return 'sec-vocab';
+        if (/3\.\s*情境對話/.test(heading)) return 'sec-dialogue';
+        if (/4\.\s*核心語法/.test(heading)) return 'sec-grammar';
+        if (/5\.\s*語法診斷室/.test(heading)) return 'sec-diag';
+        return 'sec-other';
+      }
+
+      function renderSectionBody(lines, secType) {
+        let html = '', inList = false;
+        const closeList = () => { if (inList) { html += '</ul>'; inList = false; } };
+
+        if (secType === 'sec-vocab') {
+          const tokens = lines.map(l => l.trim()).filter(Boolean).join(', ').split(/[,，、]/).map(t => t.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
+          if (tokens.length > 0) {
+            return '<div class="vocab-chips">' + tokens.map(tok => `<span class="vocab-chip">${escapeHtml(tok)}</span>`).join('') + '</div>';
+          }
+        }
+
+        for (const rawLine of lines) {
+          const trimmed = rawLine.trim();
+          if (!trimmed) { closeList(); continue; }
+          if (/^-{3,}$/.test(trimmed)) { closeList(); html += '<hr class="handout-hr" />'; continue; }
+          if (/^[-*•]\s+/.test(trimmed)) {
+            if (!inList) { html += '<ul class="handout-list">'; inList = true; }
+            html += `<li>${safeInlineFormat(trimmed.replace(/^[-*•]\s+/, ''))}</li>`;
+            continue;
+          }
+          closeList();
+          if (secType === 'sec-dialogue') {
+            if (/^主題[：:]/.test(trimmed)) { html += `<div class="dialogue-topic">${safeInlineFormat(trimmed)}</div>`; continue; }
+            const turnMatch = trimmed.match(/^([ＡＢAB甲乙12][0-9]?)[：:]\s*(.*)$/);
+            if (turnMatch) {
+              const isA = /^[ＡA甲]/.test(turnMatch[1]);
+              html += `<div class="dialogue-turn ${isA ? 'turn-a' : 'turn-b'}"><span class="speaker-badge">${escapeHtml(turnMatch[1])}</span><div>${safeInlineFormat(turnMatch[2])}</div></div>`;
+              continue;
+            }
+          }
+          if (secType === 'sec-grammar' && /^語法[：:]/.test(trimmed)) { html += `<div class="grammar-head">${safeInlineFormat(trimmed)}</div>`; continue; }
+          if (secType === 'sec-diag') {
+            if (/^【辨析主題】/.test(trimmed)) { html += `<div class="diag-head">${safeInlineFormat(trimmed)}</div>`; continue; }
+            if (/[（(]\s*[xX×✗✘]\s*[）)]/.test(trimmed)) { html += `<div class="diag-wrong">${safeInlineFormat(trimmed)}</div>`; continue; }
+            if (/[（(]\s*[oO○✓✔]\s*[）)]/.test(trimmed)) { html += `<div class="diag-right">${safeInlineFormat(trimmed)}</div>`; continue; }
+          }
+          html += `<p>${safeInlineFormat(trimmed)}</p>`;
+        }
+        closeList();
+        return html;
+      }
+
+      function renderHandoutHtml(md) {
+        const lines = md.replace(/\r\n/g, '\n').split('\n');
+        let tbclHeader = '';
+        const sections = [];
+        let currentSection = null;
+        for (const line of lines) {
+          const trimmed = line.trim();
+          const h3Match = trimmed.match(/^#{2,3}\s+(.+)$/);
+          if (h3Match) {
+            if (currentSection) sections.push(currentSection);
+            currentSection = { title: h3Match[1].trim(), lines: [] };
+            continue;
+          }
+          if (!currentSection && !tbclHeader && /^TBCL/i.test(trimmed)) tbclHeader = trimmed;
+          else if (currentSection) currentSection.lines.push(line);
+        }
+        if (currentSection) sections.push(currentSection);
+
+        let html = tbclHeader
+          ? `<div class="tbcl-banner"><div><span class="tbcl-label">臺灣華語文能力基準分級</span><div class="tbcl-value">${escapeHtml(tbclHeader)}</div></div><span style="font-size:0.78em;color:#f3dcab;border:1px solid rgba(243,220,171,0.5);padding:3px 10px;border-radius:999px;">華語學起來｜轉化筆記與教材生成</span></div>`
+          : '';
+        sections.forEach(sec => {
+          const secType = classifySection(sec.title);
+          html += `<section class="handout-section ${secType}"><h3 class="handout-section-title">${escapeHtml(sec.title)}</h3><div class="handout-section-body">${renderSectionBody(sec.lines, secType)}</div></section>`;
+        });
+        return html;
+      }
+
+      function setOutputViewState(state) {
+        els.emptyState.style.display = state === 'empty' ? 'flex' : 'none';
+        els.loadingState.style.display = state === 'loading' ? 'flex' : 'none';
+        els.errorState.style.display = state === 'error' ? 'block' : 'none';
+        const showContent = state === 'content';
+        els.previewContainer.style.display = showContent && activeTab === 'preview' ? 'block' : 'none';
+        els.rawContainer.style.display = showContent && activeTab === 'raw' ? 'block' : 'none';
+        els.btnCopyMd.disabled = !showContent;
+        els.btnSendPdf.disabled = !showContent;
+      }
+
+      function displayOutput(md) {
+        currentMarkdown = md;
+        els.previewContainer.innerHTML = renderHandoutHtml(md);
+        els.rawContainer.value = md;
+        computeModuleChecklist(md);
+        setOutputViewState('content');
+        const chars = md.replace(/\s+/g, '').length;
+        const lines = md.split('\n').filter(l => l.trim()).length;
+        els.outputStats.textContent = `講義字數：約 ${chars.toLocaleString('zh-TW')} 字（${lines} 行）`;
+      }
+
+      function showTeaError(summary, detail) {
+        els.errorSummary.textContent = summary;
+        els.errorDetail.textContent = detail;
+        els.moduleCheckbar.classList.add('hidden');
+        setOutputViewState('error');
+      }
+
+      async function generateHandout() {
+        const key = getApiKey();
+        if (!key) {
+          setApiPanelExpanded(true);
+          updateApiStatus('error', '尚未設定金鑰');
+          showToast('請先填入並儲存你的 Gemini API Key', true);
+          els.apiKeyInput.focus();
+          return;
+        }
+        const rawNotes = els.notesInput.value.trim();
+        if (!rawNotes) { showToast('請先貼上課堂筆記或文章素材', true); els.notesInput.focus(); return; }
+        const model = getSelectedModel();
+        if (!model) { setApiPanelExpanded(true); showToast('請選擇或輸入有效的 Gemini 模型名稱', true); return; }
+
+        const emphasisRaw = els.emphasisInput.value.trim();
+        const userContent = emphasisRaw
+          ? `強調＋(${emphasisRaw.replace(/^強調[＋+][（(]?/, '').replace(/[）)]$/, '').trim()})\n\n${rawNotes}`
+          : rawNotes;
+
+        if (currentAbortController) currentAbortController.abort();
+        currentAbortController = new AbortController();
+        els.btnGenerate.disabled = true;
+        els.btnGenerate.textContent = '生成中...';
+        els.btnCancel.style.display = 'inline-flex';
+        els.moduleCheckbar.classList.add('hidden');
+        setOutputViewState('loading');
+
+        const startTs = Date.now();
+        els.genTimer.textContent = '已耗時 0 秒';
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          els.genTimer.textContent = `已耗時 ${Math.floor((Date.now() - startTs) / 1000)} 秒`;
+        }, 1000);
+
+        try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+              contents: [{ role: 'user', parts: [{ text: userContent }] }],
+              generationConfig: { temperature: 0.2 }
+            }),
+            signal: currentAbortController.signal
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          const textParts = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+          if (!textParts) throw new Error('模型未產出文字內容');
+
+          const cleaned = cleanModelOutput(textParts);
+          displayOutput(cleaned);
+          saveHistoryItem(rawNotes, emphasisRaw, cleaned, model);
+          runLocalAudit(rawNotes, cleaned);
+          sessionApiKey = key;
+          localStorage.setItem(STORAGE_KEYS.model, model);
+          updateApiStatus('ready', '金鑰已就緒');
+          els.genTimer.textContent = `完成（${((Date.now() - startTs) / 1000).toFixed(1)} 秒）`;
+          showToast('TBCL 教學講義生成完成，已自動完成本地三軌查核');
+        } catch (err) {
+          if (err.name === 'AbortError') {
+            els.genTimer.textContent = '已取消生成';
+            setOutputViewState(currentMarkdown ? 'content' : 'empty');
+            showToast('已停止本次生成');
+          } else {
+            els.genTimer.textContent = '';
+            showTeaError('請檢查金鑰、模型或網路連線後再試一次。', `錯誤訊息：${err.message || String(err)}`);
+            showToast('生成時遇到錯誤，請查看右側提示', true);
+          }
+        } finally {
+          clearInterval(timerInterval);
+          els.btnGenerate.disabled = false;
+          els.btnGenerate.textContent = '生成 TBCL 結構化講義';
+          els.btnCancel.style.display = 'none';
+          currentAbortController = null;
+        }
+      }
+
+      // Events
+      els.apiSummaryToggle.addEventListener('click', () => setApiPanelExpanded(!apiPanelExpanded));
+      els.btnToggleKeyVisibility.addEventListener('click', () => {
+        const isPwd = els.apiKeyInput.type === 'password';
+        els.apiKeyInput.type = isPwd ? 'text' : 'password';
+        els.btnToggleKeyVisibility.textContent = isPwd ? '隱藏' : '顯示';
+      });
+      els.modelSelect.addEventListener('change', () => {
+        const isCustom = els.modelSelect.value === '__custom__';
+        els.customModelWrap.classList.toggle('show', isCustom);
+        if (!isCustom) localStorage.setItem(STORAGE_KEYS.model, els.modelSelect.value);
+      });
+      els.btnSaveKey.addEventListener('click', () => {
+  const key = els.apiKeyInput.value.trim();
+  if (!key) return showToast('請先輸入你的 Gemini API Key', true);
+  sessionApiKey = key;
+  const m = getSelectedModel();
+  if (m) localStorage.setItem(STORAGE_KEYS.model, m);
+  updateApiStatus('ready', '金鑰已暫存於本次記憶體');
+  showToast('金鑰僅供本次使用，不會儲存至本機');
+});
+      els.btnClearKey.addEventListener('click', () => {
+        sessionApiKey = '';
+        els.apiKeyInput.value = '';
+        updateApiStatus('empty', '尚未設定金鑰');
+        showToast('已從本機瀏覽器清除金鑰');
+      });
+      els.btnVerifyKey.addEventListener('click', async () => {
+        const key = (els.apiKeyInput.value || '').trim();
+        if (!key) return showToast('請先輸入你的 Gemini API Key', true);
+        els.btnVerifyKey.disabled = true;
+        els.btnVerifyKey.textContent = '驗證中...';
+        try {
+     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=100`);
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+          const usable = (data.models || [])
+            .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+            .map(m => String(m.name || '').replace(/^models\//, ''))
+            .filter(n => n.startsWith('gemini-'));
+      sessionApiKey = key;
+          localStorage.setItem(STORAGE_KEYS.modelsCache, JSON.stringify(usable));
+          const preferred = usable.includes('gemini-3.5-flash-lite') ? 'gemini-3.5-flash-lite' : usable[0];
+          populateModelSelect(usable, preferred);
+          localStorage.setItem(STORAGE_KEYS.model, getSelectedModel());
+          updateApiStatus('ready', `金鑰有效（共載入 ${usable.length} 個模型）`);
+          showToast(`驗證成功！已載入 ${usable.length} 個可用模型`);
+        } catch (err) {
+          updateApiStatus('error', '金鑰驗證失敗');
+          showToast('驗證失敗：' + (err.message || '請確認金鑰與網路狀態'), true);
+        } finally {
+          els.btnVerifyKey.disabled = false;
+          els.btnVerifyKey.textContent = '驗證並載入模型';
+        }
+      });
+
+      els.btnOpenKeyHelp.addEventListener('click', e => { e.stopPropagation(); openModal('modalKeyHelp'); });
+      els.btnFooterHelp.addEventListener('click', () => openModal('modalKeyHelp'));
+      els.btnOpenGuide.addEventListener('click', () => openModal('modalGuide'));
+      els.btnOpenHistory.addEventListener('click', () => { renderHistoryModal(); openModal('modalHistory'); });
+      els.btnClearHistory.addEventListener('click', () => { localStorage.removeItem(STORAGE_KEYS.history); renderHistoryBadge(); renderHistoryModal(); });
+
+      els.notesInput.addEventListener('input', updateCharCount);
+      els.notesInput.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generateHandout(); } });
+      els.btnLoadSample.addEventListener('click', () => {
+        els.notesInput.value = SAMPLE_NOTE;
+        els.emphasisInput.value = '好幾＋量詞＋名詞、隨時都';
+        updateCharCount();
+        showToast('已載入範例課堂筆記，點擊「生成」即可體驗！');
+      });
+      els.btnClearInput.addEventListener('click', () => { els.notesInput.value = ''; els.emphasisInput.value = ''; updateCharCount(); });
+
+      els.fileInput.addEventListener('change', e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => { els.notesInput.value = String(ev.target?.result || ''); updateCharCount(); showToast(`已匯入「${f.name}」`); };
+        r.readAsText(f, 'UTF-8');
+      });
+
+      els.subtabLecture.addEventListener('click', () => {
+        activeSubtab = 'lecture';
+        els.subtabLecture.classList.add('active');
+        els.subtabAudit.classList.remove('active');
+        els.subpanelLecture.style.display = 'block';
+        els.subpanelAudit.style.display = 'none';
+      });
+      els.subtabAudit.addEventListener('click', () => {
+        activeSubtab = 'audit';
+        els.subtabAudit.classList.add('active');
+        els.subtabLecture.classList.remove('active');
+        els.subpanelLecture.style.display = 'none';
+        els.subpanelAudit.style.display = 'block';
+        if (currentMarkdown && !lastAudit) runLocalAudit(els.notesInput.value, currentMarkdown);
+      });
+
+      els.tabPreview.addEventListener('click', () => { activeTab = 'preview'; els.tabPreview.classList.add('active'); els.tabRaw.classList.remove('active'); if (currentMarkdown) setOutputViewState('content'); });
+      els.tabRaw.addEventListener('click', () => { activeTab = 'raw'; els.tabRaw.classList.add('active'); els.tabPreview.classList.remove('active'); if (currentMarkdown) setOutputViewState('content'); });
+      els.btnFontDec.addEventListener('click', () => updateFontSize(fontSize - 2));
+      els.btnFontInc.addEventListener('click', () => updateFontSize(fontSize + 2));
+
+      document.querySelectorAll('[data-track]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-track]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeTrack = btn.dataset.track;
+          renderTrackTable();
+        });
+      });
+
+      els.btnCopyMd.addEventListener('click', async () => {
+        if (!currentMarkdown) return;
+        try { await navigator.clipboard.writeText(currentMarkdown); showToast('已複製純淨 Markdown 講義！'); }
+        catch { els.rawContainer.style.display = 'block'; els.rawContainer.select(); document.execCommand('copy'); if (activeTab === 'preview') els.rawContainer.style.display = 'none'; showToast('已複製純淨 Markdown 講義！'); }
+      });
+
+      els.btnSendPdf.addEventListener('click', () => {
+        if (!currentMarkdown) return;
+        const sixModulesOnly = extractSixModulesMarkdown(currentMarkdown);
+        const payload = { source: 'imi-tbcl-studio', exportedAt: new Date().toISOString(), markdown: sixModulesOnly };
+        try { localStorage.setItem(PDF_PAYLOAD_KEY, JSON.stringify(payload)); } catch {}
+        const win = window.open(PDF_STUDIO_URL, '_blank');
+        if (win) { try { win.name = JSON.stringify(payload); } catch {} }
+        showToast('已將六大模組純淨內容送往 PDF 編輯');
+      });
+
+      els.btnGenerate.addEventListener('click', generateHandout);
+      els.btnCancel.addEventListener('click', () => currentAbortController?.abort());
+      els.btnRetry.addEventListener('click', generateHandout);
+      els.btnFocusKey.addEventListener('click', () => { setApiPanelExpanded(true); els.apiKeyInput.focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+      // Init
+      const savedFont = parseInt(localStorage.getItem(STORAGE_KEYS.fontSize) || '16', 10);
+      if (!Number.isNaN(savedFont)) updateFontSize(savedFont);
+      let savedModel = localStorage.getItem(STORAGE_KEYS.model) || 'gemini-3.5-flash-lite';
+      if (savedModel === 'gemini-2.5-flash' || savedModel === 'gemini-2.0-flash') savedModel = 'gemini-3.5-flash-lite';
+      try {
+        const cachedModels = JSON.parse(localStorage.getItem(STORAGE_KEYS.modelsCache) || '[]');
+        if (Array.isArray(cachedModels) && cachedModels.length > 0) populateModelSelect(cachedModels, savedModel);
+      } catch {}
+      const savedKey = localStorage.getItem(STORAGE_KEYS.apiKey) || '';
+      if (savedKey) { els.apiKeyInput.value = savedKey; updateApiStatus('ready', '金鑰已就緒（本機儲存）'); setApiPanelExpanded(false); }
+      renderHistoryBadge();
+      updateCharCount();
+      loadLocalDatabases();
+    })();
+  </script>
+</body>
+</html>
