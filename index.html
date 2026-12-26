@@ -1314,12 +1314,11 @@
 
         <div class="api-actions-row">
           <div class="api-btn-group">
-            <button type="button" class="btn btn-primary btn-sm" id="btnSaveKey">儲存金鑰</button>
             <button type="button" class="btn btn-gold btn-sm" id="btnVerifyKey">驗證並載入模型</button>
             <button type="button" class="btn btn-danger-outline btn-sm" id="btnClearKey">清除金鑰</button>
           </div>
           <div class="privacy-note">
-            <span>隱私保護：金鑰僅儲存於你自己的瀏覽器本機，直接連線至 Google Gemini API，不會傳送給網站架設者。</span>
+            <span>隱私保護：金鑰僅供當前頁面使用，重新整理或關閉頁面後需重新輸入。本站不儲存金鑰，僅直接連線至 Google Gemini API。</span>
           </div>
         </div>
       </div>
@@ -1562,7 +1561,7 @@
         <p style="margin-top: 0;">本網站為零成本靜態工具，每位使用者只需填入自己的免費 Gemini API Key，即可在個人免費額度內直接生成教材。</p>
         <div class="step-card"><div class="step-num">1</div><div><strong>前往 Google AI Studio</strong><br />使用你的 Google 帳號登入 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color: var(--navy); font-weight: 600;">Google AI Studio API Key 頁面</a>。</div></div>
         <div class="step-card"><div class="step-num">2</div><div><strong>建立 API Key</strong><br />點擊「Create API key」並複製以 <code>AIza</code> 開頭的金鑰。</div></div>
-        <div class="step-card"><div class="step-num">3</div><div><strong>貼回本網頁並儲存</strong><br />貼上金鑰後點「儲存金鑰」，再按「驗證並載入模型」。</div></div>
+        <div class="step-card"><div class="step-num">3</div><div><strong>貼回本網頁</strong><br />貼上金鑰後按「驗證並載入模型」，或直接生成教材。重新整理頁面後需重新輸入。</div></div>
       </div>
     </div>
   </div>
@@ -1666,7 +1665,6 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
       const MAX_HISTORY = 10;
 
       let currentMarkdown = '';
-      let sessionApiKey = '';
       let currentAbortController = null;
       let timerInterval = null;
       let apiPanelExpanded = true;
@@ -1699,7 +1697,6 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         modelSelect: document.getElementById('modelSelect'),
         customModelWrap: document.getElementById('customModelWrap'),
         customModelInput: document.getElementById('customModelInput'),
-        btnSaveKey: document.getElementById('btnSaveKey'),
         btnVerifyKey: document.getElementById('btnVerifyKey'),
         btnClearKey: document.getElementById('btnClearKey'),
         btnOpenKeyHelp: document.getElementById('btnOpenKeyHelp'),
@@ -1794,7 +1791,17 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
       }
 
       function getApiKey() {
-        return (els.apiKeyInput.value || localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim();
+        return (els.apiKeyInput.value || '').trim();
+      }
+
+      function clearLegacyApiKey() {
+        // 舊版 STORAGE_KEYS.apiKey 未定義；僅清除該舊讀取位置中符合 Gemini 金鑰格式的值，避免影響其他資料。
+        try {
+          const legacy = localStorage.getItem('undefined');
+          if (typeof legacy === 'string' && /^AIza[0-9A-Za-z_-]{35}$/.test(legacy.trim())) {
+            localStorage.removeItem('undefined');
+          }
+        } catch {}
       }
 
       function getSelectedModel() {
@@ -2530,7 +2537,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         if (!key) {
           setApiPanelExpanded(true);
           updateApiStatus('error', '尚未設定金鑰');
-          showToast('請先填入並儲存你的 Gemini API Key', true);
+          showToast('請先輸入你的 Gemini API Key', true);
           els.apiKeyInput.focus();
           return;
         }
@@ -2579,7 +2586,6 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           displayOutput(cleaned);
           saveHistoryItem(rawNotes, emphasisRaw, cleaned, model);
           runLocalAudit(rawNotes, cleaned);
-          sessionApiKey = key;
           localStorage.setItem(STORAGE_KEYS.model, model);
           updateApiStatus('ready', '金鑰已就緒');
           els.genTimer.textContent = `完成（${((Date.now() - startTs) / 1000).toFixed(1)} 秒）`;
@@ -2615,20 +2621,11 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         els.customModelWrap.classList.toggle('show', isCustom);
         if (!isCustom) localStorage.setItem(STORAGE_KEYS.model, els.modelSelect.value);
       });
-      els.btnSaveKey.addEventListener('click', () => {
-  const key = els.apiKeyInput.value.trim();
-  if (!key) return showToast('請先輸入你的 Gemini API Key', true);
-  sessionApiKey = key;
-  const m = getSelectedModel();
-  if (m) localStorage.setItem(STORAGE_KEYS.model, m);
-  updateApiStatus('ready', '金鑰已暫存於本次記憶體');
-  showToast('金鑰僅供本次使用，不會儲存至本機');
-});
       els.btnClearKey.addEventListener('click', () => {
-        sessionApiKey = '';
+        clearLegacyApiKey();
         els.apiKeyInput.value = '';
         updateApiStatus('empty', '尚未設定金鑰');
-        showToast('已從本機瀏覽器清除金鑰');
+        showToast('已清除本頁金鑰');
       });
       els.btnVerifyKey.addEventListener('click', async () => {
         const key = (els.apiKeyInput.value || '').trim();
@@ -2643,7 +2640,6 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
             .map(m => String(m.name || '').replace(/^models\//, ''))
             .filter(n => n.startsWith('gemini-'));
-      sessionApiKey = key;
           localStorage.setItem(STORAGE_KEYS.modelsCache, JSON.stringify(usable));
           const preferred = usable.includes('gemini-3.5-flash-lite') ? 'gemini-3.5-flash-lite' : usable[0];
           populateModelSelect(usable, preferred);
@@ -2755,8 +2751,9 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const cachedModels = JSON.parse(localStorage.getItem(STORAGE_KEYS.modelsCache) || '[]');
         if (Array.isArray(cachedModels) && cachedModels.length > 0) populateModelSelect(cachedModels, savedModel);
       } catch {}
-      const savedKey = localStorage.getItem(STORAGE_KEYS.apiKey) || '';
-      if (savedKey) { els.apiKeyInput.value = savedKey; updateApiStatus('ready', '金鑰已就緒（本機儲存）'); setApiPanelExpanded(false); }
+      clearLegacyApiKey();
+      els.apiKeyInput.value = '';
+      updateApiStatus('empty', '尚未設定金鑰');
       renderHistoryBadge();
       updateCharCount();
       loadLocalDatabases();
