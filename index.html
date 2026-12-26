@@ -1609,8 +1609,8 @@
     (function () {
       'use strict';
 
-      const PDF_STUDIO_URL = './tbcl-pdf-review-main/index.html';
-      const PDF_PAYLOAD_KEY = 'imi_pdf_handoff_payload';
+      const PDF_STUDIO_URL = 'https://tbcl-hub.github.io/pdf-workshop/';
+      const PDF_PAYLOAD_KEY = 'tbcl-pdf-handoff:';
 
       const SYSTEM_INSTRUCTION = `# 華語學起來｜轉化筆記與教材生成
 
@@ -2722,11 +2722,23 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
       els.btnSendPdf.addEventListener('click', () => {
         if (!currentMarkdown) return;
         const sixModulesOnly = extractSixModulesMarkdown(currentMarkdown);
-        const payload = { source: 'imi-tbcl-studio', exportedAt: new Date().toISOString(), markdown: sixModulesOnly };
-        try { localStorage.setItem(PDF_PAYLOAD_KEY, JSON.stringify(payload)); } catch {}
-        const win = window.open(PDF_STUDIO_URL, '_blank');
-        if (win) { try { win.name = JSON.stringify(payload); } catch {} }
-        showToast('已將六大模組純淨內容送往 PDF 編輯');
+        if (!sixModulesOnly) return;
+        const handoffId = crypto.randomUUID();
+        const storageKey = PDF_PAYLOAD_KEY + handoffId;
+        const payload = { version: 1, source: 'tbcl-brain-studio', markdown: sixModulesOnly };
+        const url = new URL(PDF_STUDIO_URL);
+        url.searchParams.set('handoff', handoffId);
+        try { localStorage.setItem(storageKey, JSON.stringify(payload)); }
+        catch { showToast('無法暫存教材，請使用複製 Markdown 並手動匯入 PDF。', true); return; }
+        let win = null;
+        try { win = window.open(url.href, '_blank'); } catch {}
+        if (!win) {
+          try { localStorage.removeItem(storageKey); } catch {}
+          showToast('PDF 視窗未能開啟，請允許彈出視窗後重試。', true);
+          return;
+        }
+        try { win.opener = null; } catch {}
+        showToast('已開啟 PDF 編輯，請確認已帶入的教材內容。');
       });
 
       els.btnGenerate.addEventListener('click', generateHandout);
