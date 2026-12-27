@@ -2431,7 +2431,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             const hits=evidence.filter(e=>matcher?.test(stripMarkedPronunciation(e.text)));
             if(hits.length)refs.push({seq:rule.seq,pattern:rule.name,level:rule.level,official_example:rule.example,exampleIds:hits.map(e=>e.id),status:'句型候選（本地補查）'});
           }
-          return {pattern:g.pattern,refs,evidence,noteIds:g.noteIds||[],missingPatterns:g.missingPatterns||[]};
+          return {pattern:g.pattern,refs,evidence,noteIds:g.noteIds||[],missingPatterns:g.missingPatterns||[],officialExamples:g.officialExamples||[]};
         });
         const used=new Set(selected.flatMap(g=>g.refs.map(r=>String(r.seq))));
         const others=new Map();
@@ -2661,7 +2661,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           const chosen=display.selected.map(g=>{
             const ref=g.refs.map(r=>'#'+fmt(r.seq)+' '+fmt(r.pattern)+(r.status?'｜'+fmt(r.status):'')).join('<br>')||'教師／文本語法；未對應官方語法點';
             return '<tr><td><b>'+fmt(g.pattern)+'</b><br>'+ref+'</td><td>'+ (g.refs.map(r=>fmt(r.level)).join('<br>')||'—')+'</td><td>'+
-              (g.evidence.map(e=>'#'+fmt(e.id)+'｜'+(e.phrase?'原稿短語：':'原稿：')+fmt(e.text)).join('<br>')||'原稿無相符完整例句，待補')+
+              (g.evidence.map(e=>'#'+fmt(e.id)+'｜'+(e.phrase?'原稿短語：':'原稿：')+fmt(e.text)).join('<br>')||((g.officialExamples||[]).length?'原稿無完整例句；已補官方例句（右欄）':'原稿無相符完整例句，待補'))+
               (g.noteIds.length?'<br>教師筆記：'+fmt(g.noteIds.map(id=>'#'+id).join('、')):'')+
               '</td><td>'+(g.refs.map(r=>fmt(r.official_example)).join('<br>')||'—')+'</td></tr>';
           }).join('');
@@ -3038,13 +3038,19 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
       function isSourceDivider(value){
         return /^[-‐‑‒–—―−_=─━*]{3,}$/u.test(String(value||'').normalize('NFKC').replace(/\s/g,''));
       }
-      function sourceProofModuleMatches(rows, md){
+      function sourceProofModuleMatches(rows, md, grammarProof=[]){
         const names=['核心課文','核心詞彙','情境對話','核心語法','語法/詞彙診斷室'];
         const sections=Object.fromEntries(names.map(n=>[n,[]]));
-        let active='';
+        let active='',grammarName='';
+        const officialByName=new Map((grammarProof||[]).map(g=>[formatGrammarEllipsis(g.pattern),new Set((g.officialExamples||[]).map(e=>e.text))]));
         for(const line of String(md||'').split('\n')){
           const header=line.match(/^###\s*([1-5])\.\s*(核心課文|核心詞彙|情境對話|核心語法|語法(?:\/詞彙)?診斷室)(?:\s|$)/u);
           if(header){const name=header[2]==='語法診斷室'?'語法/詞彙診斷室':header[2];active=names[Number(header[1])-1]===name?name:'';continue;}
+          if(active==='核心語法'){
+            const name=line.match(/^語法[：:]\s*(.*)$/u);if(name)grammarName=name[1].trim();
+            const ex=line.match(/^\s*\*\s*例句[：:]\s*(.*)$/u);
+            if(ex&&officialByName.get(grammarName)?.has(ex[1].trim()))continue;
+          }
           if(active&&!/^\s*(?:---|主題[：:]|【辨析主題】[：:])/u.test(line))sections[active].push(line);
         }
         const normalize=s=>compactHan(matchText(stripMarkedPronunciation(s))).trim();
@@ -3086,7 +3092,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           summary.textContent=currentMarkdown?'此教材沒有逐句來源紀錄（不推測舊版證明）':'完成生成後顯示逐句來源與引用狀態';
           list.textContent='沒有可核對的來源紀錄。';grammar.textContent='沒有可核對的語法出處。';return;
         }
-        const evidence=sourceProofModuleMatches(p.rows.filter(r=>!isSourceDivider(r.source)),currentMarkdown);
+        const evidence=sourceProofModuleMatches(p.rows.filter(r=>!isSourceDivider(r.source)),currentMarkdown,p.grammar);
         const n=evidence.length,body=evidence.filter(r=>r.direct.some(u=>u.module==='核心課文'||u.module==='情境對話')).length;
         const used=evidence.filter(r=>r.modules.length).length;
         const lexicalOnly=evidence.filter(r=>r.modules.length&&!r.direct.length).length;
@@ -3110,7 +3116,8 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             (g.noteIds.length?'<div class="proof-meta">教師原稿筆記：'+esc(g.noteIds.map(id=>'#'+id).join('、'))+'</div>':'')+
             (g.exampleIds.length?'<div class="proof-meta">引用原稿例句：'+esc(g.exampleIds.map(id=>'#'+id).join('、'))+'</div>':'<div class="proof-meta">原稿無可核對的完整例句</div>')+
             ((g.phraseExamples||[]).length?'<div class="proof-meta">原稿短語示例：'+esc(g.phraseExamples.map(e=>'#'+e.id+' '+e.text).join('、'))+'</div>':'')+
-            (g.missingPatterns?.length?'<div class="proof-meta">原稿沒有完整例句：'+esc(g.missingPatterns.join('、'))+'</div>':'')+
+            ((g.officialExamples||[]).length?'<div class="proof-meta">已補入 TBCL 官方例句（不計原稿引用）：'+esc(g.officialExamples.map(e=>'#'+e.seq+'｜'+e.level+'｜'+e.text).join('；'))+'</div>':'')+
+            (g.missingPatterns?.length?'<div class="proof-meta">無相符原稿或官方例句，待教師補充：'+esc(g.missingPatterns.join('、'))+'</div>':'')+
             (refs||'<div class="proof-meta">未對應 TBCL 語法點</div>')+'</div>';
         }).join('')||'<p class="proof-hint">本次未選入可核對的核心語法。</p>';
       }
@@ -3342,6 +3349,54 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           if(m&&m[1]!==m[2]&&db.vocabMap.has(m[1])&&db.vocabMap.has(m[2]))add([l],[m[1],m[2]],'詞義對照');
         }
         return groups;
+      }
+      function explicitTeachingNotes(units,bodyIds){
+        const lines=new Map();
+        for(const u of units){
+          if(u.labelKind==='speaker'||u.teacherMark||u.lineError||bodyIds.has(u.id))continue;
+          if(!lines.has(u.line))lines.set(u.line,[]);
+          lines.get(u.line).push(u);
+        }
+        const records=[];
+        const entries=[...lines].map(([line,us])=>({line,paragraph:us[0].paragraph,us,text:stripMarkedPronunciation(us.map((u,i)=>(i===0&&u.label?u.label:'')+u.text).join(''))}));
+        const normalHead=t=>compactHan(t.trim().replace(/^(?:[xXｘＸ]{2,}|[＿_]{2,})\s*/u,''));
+        const isHead=t=>/^\p{Script=Han}{1,12}$/u.test(t)&&!notePrefix.test(t);
+        const knownConstruction=head=>(db.grammarRules||[]).some(rule=>postPatternMatches(head,rule));
+        const numbers=/^[一二兩三四五六七八九十百數幾]+[\p{Script=Han}]$/u;
+        for(const l of entries){
+          if(isSourceDivider(l.text))continue;
+          const m=l.text.match(/^([^：:=＝]{1,42})\s*([：:=＝])\s*(\S[\s\S]*)$/u);
+          if(m){
+            const head=normalHead(m[1]),definition=m[3].trim();
+            const formula=definition.match(/^(?:V|verb|動詞)\s*([\p{Script=Han}]{1,8})$/iu);
+            // An explicitly demonstrated construction yields a lexical
+            // anchor only when it is a real TBCL vocabulary entry.
+            if(formula&&isHead(head)&&head.endsWith(formula[1])){
+              const terms=db.vocabMap.has(formula[1])?[formula[1]]:[];
+              records.push({...l,head,definition,kind:'formula',terms});continue;
+            }
+            if(!isHead(head))continue;
+            // Avoid ordinary colon speaker labels: only an actual lexical
+            // head / explicit definition outside the accepted body qualifies.
+            if(/^(?:老師|學生|男生|女生|媽媽|爸爸|朋友|客人|店員|醫生|護士|同學|甲|乙)$/u.test(head)&&
+              l.us[0].labelKind==='possible'&&!/(?:^(?:是|指|表示)|的(?:人|學生|職業)|意思|定義)/u.test(definition))continue;
+            const grammar=knownConstruction(head)||numbers.test(head)||/(?:這個|此|這項)?(?:語法|句型|句式)/u.test(definition)&&!db.vocabMap.has(head);
+            const terms=[head];
+            if(/[=＝]/u.test(m[2])&&isHead(definition)&&db.vocabMap.has(head)&&db.vocabMap.has(definition))terms.push(definition);
+            records.push({...l,head,definition,kind:grammar?'grammar':'lexical',terms,delimiter:m[2]});continue;
+          }
+          // A standalone headword (or explicit list of headwords) followed
+          // by a corresponding definition or actual original example.
+          const relation=l.text.match(/^([\p{Script=Han}]{1,12})\s*(?:[＞>＜<≠]|vs\.?)\s*([\p{Script=Han}]{1,12})[。]?$/iu);
+          if(relation){const terms=[relation[1],relation[2]];records.push({...l,head:terms.join('、'),definition:'',kind:'list',terms});continue;}
+          const terms=l.text.split(/[、／/，,]/u).map(normalHead);
+          if(!terms.length||!terms.every(isHead))continue;
+          const next=entries.filter(e=>e.paragraph===l.paragraph&&e.line>l.line&&e.line<=l.line+4);
+          if(!terms.every(term=>next.some(e=>e.text.includes(term))||
+             units.some(u=>u.line===l.line+1&&u.text.includes(term)&&!u.teacherMark&&!u.lineError)))continue;
+          records.push({...l,head:terms.join('、'),definition:'',kind:'list',terms});
+        }
+        return records.sort((a,b)=>a.line-b.line);
       }
       const sourcePrompt = (units, emphasis, evidence=localGrammarEvidence(units)) => JSON.stringify({
         emphasis: emphasis || '',
@@ -3693,6 +3748,8 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         // Preserve vocabulary semantics while comparing Han-internal spaces only.
         const rawJoined=[...byId.values()].map(u=>compactHan((u.label||'')+u.cleaned)).join('\n');
         const vocabSet=new Set(plan.vocabulary.map(v=>compactHan(oneLine(v))).filter(v=>v&&/^\p{Script=Han}+$/u.test(v)&&rawJoined.includes(v)));
+        const teachingNotes=explicitTeachingNotes(units,visibleIds);
+        for(const note of teachingNotes)for(const term of note.terms)if(rawJoined.includes(term))vocabSet.add(term);
         // Explicit teacher pinyin annotations: accented syllable count determines
         // the preceding Han suffix. Do not infer from unmarked Latin words.
         for(const u of byId.values()){
@@ -3731,12 +3788,48 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           proofRows.get(u.id).vocabularyMatches=[...vocabSet].filter(v=>haystack.includes(v));
         }
         const extraLexicalNotes=additionalTeacherLexicalNotes(units);
+        const alreadyLexical=new Set([...collectTeacherDiagnosticNotes(units),...extraLexicalNotes].flatMap(g=>g.items.map(x=>x.id)));
+        const lexicalDefinitions=teachingNotes.filter(n=>n.kind==='lexical'&&n.definition);
+        // A listed set of vocabulary terms plus definitions in the same
+        // teacher block is a documented comparison, not a generated error.
+        for(const list of teachingNotes.filter(n=>n.kind==='list'&&n.terms.length>=2)){
+          const members=lexicalDefinitions.filter(n=>n.paragraph===list.paragraph&&n.line>list.line&&list.terms.includes(n.head)&&!n.us.some(u=>alreadyLexical.has(u.id)));
+          if(members.length<2)continue;
+          const items=[list,...members].flatMap(n=>n.us.map((u,i)=>({id:u.id,text:stripMarkedPronunciation((i===0&&u.label?u.label:'')+u.text)})));
+          extraLexicalNotes.push({kind:'詞義辨析',items,anchors:members.map(n=>n.head),explanationIds:[],lexical:true});
+          items.forEach(x=>alreadyLexical.add(x.id));
+        }
+        // Attach teacher-listed related definitions to the prior group where
+        // a shared final morpheme and explicit definition share a lexical category.
+        for(const g of extraLexicalNotes){
+          const seed=lexicalDefinitions.filter(n=>g.anchors.includes(n.head));
+          if(seed.length<2)continue;
+          const suffix=[...seed[0].head].at(-1);
+          if(!seed.every(n=>n.head.endsWith(suffix)))continue;
+          const tokenSet=n=>new Set(auditWordSpans(n.definition).map(t=>t.text).filter(t=>t.length>=2&&t.endsWith(suffix)));
+          const shared=[...tokenSet(seed[0])].filter(t=>seed.every(n=>tokenSet(n).has(t)));
+          for(const n of lexicalDefinitions){
+            if(g.anchors.includes(n.head)||n.us.some(u=>alreadyLexical.has(u.id))||!seed.some(x=>x.paragraph===n.paragraph)||!n.head.endsWith(suffix)||!shared.some(t=>tokenSet(n).has(t)))continue;
+            g.anchors.push(n.head);g.items.push(...n.us.map((u,i)=>({id:u.id,text:stripMarkedPronunciation((i===0&&u.label?u.label:'')+u.text)})));
+            n.us.forEach(u=>alreadyLexical.add(u.id));
+          }
+        }
+        // Standalone explicit word definitions are kept as neutral lexical
+        // explanations rather than invented grammar errors or lost definitions.
+        for(const n of lexicalDefinitions){
+          if(n.us.some(u=>alreadyLexical.has(u.id)))continue;
+          // Existing formula teaching (e.g. an explicit equivalence) has its
+          // own place in core grammar; do not move it unless it is lexical.
+          if(n.delimiter.match(/[=＝]/u)&&collectTeacherPatternNotes(units).some(g=>g.items.some(x=>n.us.some(u=>u.id===x.id))))continue;
+          extraLexicalNotes.push({kind:'詞義說明',items:n.us.map((u,i)=>({id:u.id,text:stripMarkedPronunciation((i===0&&u.label?u.label:'')+u.text)})),anchors:[n.head],explanationIds:[],lexical:true});
+          n.us.forEach(u=>alreadyLexical.add(u.id));
+        }
         const baseDiagnosticNotes=collectTeacherDiagnosticNotes(units).map(g=>g.kind==='詞語搭配'&&g.anchors.length>=2?{...g,lexical:true}:g);
         const lexicalDiagnosticNotes=[...baseDiagnosticNotes.filter(g=>g.lexical),...extraLexicalNotes];
         const extraLexicalIds=new Set(lexicalDiagnosticNotes.flatMap(g=>g.items.map(x=>x.id)));
         const extraLexicalTerms=new Set(lexicalDiagnosticNotes.flatMap(g=>g.anchors));
         const explicitTeacherNotes=collectTeacherPatternNotes(units).map(g=>({...g,items:g.items.filter(x=>!extraLexicalIds.has(x.id))})).filter(g=>g.items.length);
-        const explicitTeacherIds=new Set(explicitTeacherNotes.flatMap(g=>[...g.items.map(x=>x.id),...g.explanationIds]));
+        const explicitTeacherIds=new Set([...explicitTeacherNotes.flatMap(g=>[...g.items.map(x=>x.id),...g.explanationIds]),...teachingNotes.filter(n=>n.kind!=='list').flatMap(n=>n.us.map(u=>u.id))]);
         const noteText = ids => sortedUnique(ids) && ids.length ? ids.map(id => {
           const u = byId.get(id);
           return (u.label && u.labelKind === 'possible' ? u.label : '') + u.cleaned;
@@ -3752,7 +3845,18 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const samePattern=(a,b)=>normalizedName(a)===normalizedName(b)||
           (!!canonicalPattern(a)&&canonicalPattern(a)===canonicalPattern(b));
         const grammarReference=(c,ev)=>c?{seq:c.seq,pattern:c.pattern,level:c.level,official_example:c.official_example||'',exampleIds:ev.map(u=>u.id)}:null;
-        const recordGrammar=(pattern,ev,noteIds,refs,missingPatterns=[],phraseExamples=[])=>{
+        const exactOfficialRule=pattern=>{
+          const candidates=(db.grammarRules||[]).filter(rule=>rule.example&&postPatternMatches(pattern,rule));
+          return candidates.length===1?candidates[0]:null;
+        };
+        const officialSupplement=(pattern,refs)=>{
+          const rule=exactOfficialRule(pattern);
+          if(!rule)return [];
+          if(!refs.some(r=>r&&String(r.seq)===rule.seq))refs.push({seq:rule.seq,pattern:rule.name,level:rule.level,official_example:rule.example,exampleIds:[],status:'教師句型對應／官方例句補充'});
+          return String(rule.example).split(/\r?\n/u).map(t=>t.trim()).filter(Boolean).map(text=>({seq:rule.seq,pattern:rule.name,level:rule.level,text}));
+        };
+        const completeExample=u=>u&&(/[。！？!?]$/u.test(u.cleaned)||u.labelKind==='speaker'&&[...u.cleaned].filter(c=>/\p{Script=Han}/u.test(c)).length>=4);
+        const recordGrammar=(pattern,ev,noteIds,refs,missingPatterns=[],phraseExamples=[],officialExamples=[])=>{
           const ids=[...new Set(noteIds)].filter(validId);
           ev.forEach(u=>recordUse(u.id,'核心語法','例句'));
           ids.forEach(id=>recordUse(id,'核心語法','教師筆記'));
@@ -3763,7 +3867,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             const matches=[...ev.map(u=>({id:u.id,text:u.cleaned})),...phraseExamples].filter(e=>matcher.test(e.text));
             if(matches.length)refs.push({seq:rule.seq,pattern:rule.name,level:rule.level,official_example:rule.example,exampleIds:[...new Set(matches.map(e=>e.id))],status:'句型候選（本地補查）'});
           }
-          grammarProof.push({pattern,exampleIds:ev.map(u=>u.id),noteIds:ids,refs:refs.filter(Boolean),missingPatterns,phraseExamples});
+          grammarProof.push({pattern,exampleIds:ev.map(u=>u.id),noteIds:ids,refs:refs.filter(Boolean),missingPatterns,phraseExamples,officialExamples});
         };
         // Local hits are candidates, not proof of the grammatical sense.
         // In paired adverbial constructions, reject explicit spatial modifiers
@@ -3784,7 +3888,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           const items=group.items,ids=items.map(x=>x.id);
           ids.forEach(id=>handledTeacherIds.add(id));
           const name=items.map(x=>x.text).join('／');
-          const examples=new Map(),refs=[],missingPatterns=[],phraseExamples=[];
+          const examples=new Map(),refs=[],missingPatterns=[],phraseExamples=[],officialExamples=[];
           const teacherExplanationIds=[...new Set(group.explanationIds)].filter(validId);
           for(const item of items){
             const formula=item.text.split(/[＝=]/u)[0].trim();
@@ -3795,11 +3899,18 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             // Retrieve a real original example using the current structural /
             // literal check. The teacher's formula is evidence in its own right.
             const proofFormula=formula.split('＋').map(part=>({'地方':'地點','物品':'東西','事物':'物'}[part.trim()]||part)).join('＋');
-            const supports=u=>clearExample(u)&&sourceFormulaProof(proofFormula,stripTeacherLabel(u.cleaned));
+            const exactRule=exactOfficialRule(item.text),matcher=exactRule&&localPostRule(exactRule);
+            const supports=u=>clearExample(u)&&(sourceFormulaProof(proofFormula,stripTeacherLabel(u.cleaned))||!!matcher?.test(u.cleaned));
             let ev=selectedIds.filter(validId).map(id=>byId.get(id)).filter(supports);
             if(!ev.length)ev=[...byId.values()].filter(supports).slice(0,1);
             ev=[...new Map(ev.map(u=>[u.id,u])).values()];
-            if(!ev.length){
+            const complete=[...byId.values()].filter(u=>supports(u)&&completeExample(u));
+            if(complete.length)ev=[...new Map([...ev.filter(completeExample),...complete].map(u=>[u.id,u])).values()].slice(0,2);
+            if(!ev.some(completeExample)){
+              const supplement=officialSupplement(item.text,refs);
+              if(supplement.length){officialExamples.push(...supplement);ev=[];}
+            }
+            if(!ev.length&&!officialExamples.some(e=>postPatternMatches(item.text,(db.grammarRules||[]).find(r=>r.seq===e.seq)||{}))){
               const sample=item.text.match(/^([\p{Script=Han}]{2,16})\s*[=＝]\s*(?:V|verb|動詞)\s*([\p{Script=Han}]{1,8})$/iu);
               if(sample&&sample[1].endsWith(sample[2]))phraseExamples.push({id:item.id,text:sample[1]});
               else missingPatterns.push(item.text);
@@ -3821,11 +3932,30 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           const ev=[...examples.values()].sort((a,b)=>a.id-b.id);
           const noteExplanation=items.map(x=>x.text).join('；');
           const teacherExplanation=teacherExplanationIds.sort((a,b)=>a-b).map(id=>stripTeacherLabel(byId.get(id).cleaned)).filter(Boolean).join('\u2028');
-          const explanation=teacherExplanation||noteExplanation+'（教師原稿提供的句型／搭配）';
-          const exampleLines=[...ev.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...phraseExamples.map(e=>'* 例句：'+e.text+'（原稿短語示例）')];
-          grammars.push('語法：'+name+'\n'+(exampleLines.length?exampleLines.join('\n')+'\n':'')+'* 說明：'+explanation+(missingPatterns.length?'（部分原稿無完整例句，待教師補充）':'')+'\n---');
-          recordGrammar(name,ev,[...ids,...teacherExplanationIds],refs,missingPatterns,phraseExamples);
+          const explanation=teacherExplanation||noteExplanation;
+          const exampleLines=[...ev.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>'* 例句：'+e.text),...phraseExamples.map(e=>'* 例句：'+e.text)];
+          grammars.push('語法：'+name+'\n'+(exampleLines.length?exampleLines.join('\n')+'\n':'')+'* 說明：'+explanation+'\n---');
+          recordGrammar(name,ev,[...ids,...teacherExplanationIds],refs,missingPatterns,phraseExamples,officialExamples);
           validPatterns.set(name,ev.map(u=>u.id));
+        }
+        // Teacher-written definitions of a grammatical phrase or construction
+        // are deterministically included even if the AI omitted them.
+        for(const n of teachingNotes.filter(n=>n.kind==='grammar'&&n.definition)){
+          if(n.us.some(u=>handledTeacherIds.has(u.id))||handledTeacherPatterns.has(normalizedName(n.head)))continue;
+          const ids=n.us.map(u=>u.id);
+          const rule=exactOfficialRule(n.head),matcher=rule&&localPostRule(rule);
+          const supports=u=>!explicitTeacherIds.has(u.id)&&!explicitError(u)&&
+            (clearExample(u)||(!u.label&&u.paragraph===n.paragraph&&completeExample(u)))&&
+            (u.cleaned.includes(n.head)||!!matcher?.test(u.cleaned));
+          let ev=[...byId.values()].filter(u=>supports(u)&&completeExample(u)).slice(0,2);
+          const refs=[],officialExamples=ev.length?[]:officialSupplement(n.head,refs);
+          if(!ev.length&&!officialExamples.length)ev=[...byId.values()].filter(supports).slice(0,1);
+          const missing=ev.length||officialExamples.length?[]:[n.head];
+          const lines=[...ev.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>'* 例句：'+e.text)];
+          grammars.push('語法：'+n.head+'\n'+(lines.length?lines.join('\n')+'\n':'')+'* 說明：'+n.definition+'\n---');
+          recordGrammar(n.head,ev,ids,refs,missing,[],officialExamples);
+          ids.forEach(id=>handledTeacherIds.add(id));handledTeacherPatterns.add(normalizedName(n.head));
+          validPatterns.set(n.head,ev.map(u=>u.id));
         }
         // If the model uses the teacher's formula or cites its source, it is
         // already represented verbatim; do not produce a duplicate entry.
@@ -3876,9 +4006,12 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
              /^(?:TBCL|官方(?:語法點|參考例句)|未對應|待確認|無說明|無|不適用|同上)(?:[\s：:｜]|$)/u.test(explanation)){
             warnings.push('「'+pattern+'」缺少可核對的教學說明，未納入');continue;
           }
-          const examples=evidence.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned));
-          grammars.push('語法：'+pattern+'\n'+(examples.length?examples.join('\n')+'\n':'')+'* 說明：'+explanation+(!examples.length?'（原稿無完整例句，待教師補充）':'')+'\n---');
-          recordGrammar(pattern,evidence,[...(sourcedTeacher?teacherIds:[]),...explanationIds],linked&&evidence.length?[grammarReference(linked,evidence)]:[]);
+          const refs=linked&&evidence.length?[grammarReference(linked,evidence)]:[];
+          const officialExamples=sourcedTeacher&&!evidence.some(completeExample)?officialSupplement(pattern,refs):[];
+          if(officialExamples.length)evidence=[];
+          const examples=[...evidence.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>'* 例句：'+e.text)];
+          grammars.push('語法：'+pattern+'\n'+(examples.length?examples.join('\n')+'\n':'')+'* 說明：'+explanation+'\n---');
+          recordGrammar(pattern,evidence,[...(sourcedTeacher?teacherIds:[]),...explanationIds],refs,examples.length?[]:[pattern],[],officialExamples);
           validPatterns.set(pattern,evidence.map(u=>u.id));
         }
         // No automatic promotion of unselected or unverified TBCL hits.
@@ -3985,7 +4118,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           const sourceIds=new Set(group.items.map(x=>x.id));
           const noteParagraphs=new Set(group.items.map(x=>byId.get(x.id)?.paragraph));
           const sources=group.lexical?group.anchors.map(anchor=>{
-            const usable=u=>!sourceIds.has(u.id)&&!explicitError(u)&&u.cleaned.includes(anchor);
+            const usable=u=>!sourceIds.has(u.id)&&!explicitTeacherIds.has(u.id)&&!explicitError(u)&&u.cleaned.includes(anchor);
             const written=[...byId.values()].find(u=>usable(u)&&!u.label&&noteParagraphs.has(u.paragraph)&&/[。！？!?]$/u.test(u.cleaned)&&!isNote(u));
             return written||[...byId.values()].find(u=>usable(u)&&u.labelKind==='speaker');
           }).filter(Boolean):[];
