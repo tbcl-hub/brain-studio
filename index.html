@@ -1668,6 +1668,10 @@
               </div>
               <span class="field-hint" id="kpiGrammarHit" hidden>語法候選 0 項</span><span class="field-hint" id="auditTrackScope">詞彙／漢字：正文＋對話；語法：原稿及核心語法</span>
             </div>
+            <div id="manualGrammarToolbar" hidden style="display:none;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0">
+              <button type="button" class="btn btn-primary btn-sm" id="btnManualGrammar" disabled>加入核心語法</button>
+              <span class="field-hint" id="manualGrammarCount" aria-live="polite"></span>
+            </div>
             <div class="table-scroll">
               <table class="audit-table">
                 <thead id="auditThead"></thead>
@@ -1747,6 +1751,16 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="modalManualGrammar" role="dialog" aria-modal="true" aria-labelledby="manualGrammarTitle">
+    <div class="modal"><div class="modal-header"><h3 id="manualGrammarTitle">確認加入核心語法</h3><button type="button" class="modal-close" data-close="modalManualGrammar" aria-label="關閉">&times;</button></div>
+      <div class="modal-body">
+        <p class="proof-hint">核對例句與用法後加入現有講義，不重新生成。</p>
+        <div id="manualGrammarFields"></div><p id="manualGrammarError" role="alert" style="color:#8d3333"></p>
+        <button type="button" class="btn btn-primary" id="btnConfirmManualGrammar">確認加入</button>
+        <button type="button" class="btn modal-close" data-close="modalManualGrammar">取消</button>
+      </div>
+    </div>
+  </div>
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <script>
@@ -3357,9 +3371,137 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         return {coreWords,words:w=>names.filter((n,i)=>i===1?coreWords.includes(w):wordSets[i].has(w)),
           chars:c=>names.filter((n,i)=>texts[i].includes(c))};
       }
+      // Teacher-only overlay. No selection plan, extraction rule, grading
+      // operation or AI request is changed. Every example is an existing unit.
+      let manualGrammarDraft=null;
+      function manualGrammarName(rule){
+        return formatGrammarEllipsis(String(reviewedGrammar.get(String(rule.seq))?.title||rule.name||'').replace(/(\p{Script=Han})\d+$/u,'$1').replace(/\+/gu,'＋')).trim();
+      }
+      function manualGrammarKey(value){return formatGrammarEllipsis(String(value||'')).normalize('NFKC').replace(/[\s＋+，,]/gu,'').replace(/[\/／]/gu,'/');}
+      function manualGrammarContext(){
+        const p=currentSourceProof,raw=els.notesInput.value.trim();
+        if(!lastAudit||lastAudit.rawMode||!p||p.version!==1||!raw||p.rawSource!==raw||!currentMarkdown||!Array.isArray(p.rows)||!Array.isArray(p.grammar))return null;
+        if(!/^###\s*4\.\s*核心語法/mu.test(currentMarkdown)||!/^###\s*5\.\s*語法(?:\/詞彙)?診斷室/mu.test(currentMarkdown))return null;
+        const units=new Map(buildSourceUnits(raw).map(u=>[u.id,u]));
+        return {proof:p,raw,md:currentMarkdown,units,rows:new Map(p.rows.map(r=>[r.id,r])),display:lastAudit.grammarDisplay};
+      }
+      function manualGrammarCandidates(ctx){
+        if(!ctx)return [];
+        const selectedSeq=new Set(ctx.proof.grammar.flatMap(g=>(g.refs||[]).map(r=>String(r.seq))));
+        const selectedNames=new Set(ctx.proof.grammar.map(g=>manualGrammarKey(g.pattern)));
+        const rules=new Map((db.grammarRules||[]).map(r=>[String(r.seq),r]));
+        const items=[];
+        for(const row of ctx.display?.others||[]){
+          const seq=String(row.seq),rule=rules.get(seq),title=rule&&manualGrammarName(rule);
+          if(!rule||!title||selectedSeq.has(seq)||selectedNames.has(manualGrammarKey(title))||/^(?:有|用)\s*[＋+]\s*動詞$/u.test(title))continue;
+          const examples=[];
+          for(const e of row.evidence||[]){
+            const u=ctx.units.get(e.id),p=ctx.rows.get(e.id);
+            if(!u||!p||u.lineError||u.teacherMark==='error'||p.teacherMark==='error'||u.labelKind==='note'||noteLead.test(u.text)||isSourceDivider(u.text))continue;
+            const sentence=stripMarkedPronunciation(u.text).replace(/^\s*(?:例句|例|正確)\s*[：:]\s*/u,'').trim();
+            if(u.labelKind!=='speaker'&&!/^(?:例句|例|正確)[：:]$/u.test(u.label||'')&&/^[^：:\s]{1,12}[：:]/u.test(sentence))continue;
+            if(!sentence||(!/[。！？!?]$/u.test(sentence)&&u.labelKind!=='speaker'&&!/^(?:例句|例)[：:]$/u.test(u.label||'')))continue;
+            if(matchText(sentence)!==matchText(stripMarkedPronunciation(e.sentence||'').replace(/^\s*(?:例句|例|正確)\s*[：:]\s*/u,'')))continue;
+            if(!examples.some(x=>x.id===u.id))examples.push({id:u.id,text:sentence,status:e.type||'句型候選'});
+          }
+          if(examples.length)items.push({seq,title,rule,examples,description:reviewedGrammar.get(seq)?.ex||''});
+        }
+        return items;
+      }
+      function manualToolbar(ctx,items){
+        const bar=document.getElementById('manualGrammarToolbar');
+        const btn=document.getElementById('btnManualGrammar');
+        bar.hidden=activeTrack!=='grammar';bar.style.display=bar.hidden?'none':'flex';
+        btn.disabled=true;
+        document.getElementById('manualGrammarCount').textContent=ctx?
+          (items.length?'勾選候選句型後加入核心語法。':'沒有尚可補選的完整原稿例句。'):
+          '完成教材生成並保持原稿一致後，即可手動補選。';
+      }
+      function updateManualGrammarButton(){
+        const n=els.auditTbody.querySelectorAll('input[data-manual-grammar]:checked').length;
+        document.getElementById('btnManualGrammar').disabled=!n||!manualGrammarContext();
+        document.getElementById('manualGrammarCount').textContent=n?'已勾選 '+n+' 個候選句型':'勾選候選句型後加入核心語法。';
+      }
+      function openManualGrammar(){
+        const ctx=manualGrammarContext();
+        if(!ctx||currentAbortController){showToast('請先生成或載入與目前原稿相符的講義。',true);return;}
+        const selected=new Set([...els.auditTbody.querySelectorAll('input[data-manual-grammar]:checked')].map(x=>x.value));
+        const items=manualGrammarCandidates(ctx).filter(x=>selected.has(x.seq));
+        if(!items.length){showToast('請勾選尚未採用的候選句型。',true);return;}
+        manualGrammarDraft={raw:ctx.raw,md:ctx.md,proof:ctx.proof,items};
+        const host=document.getElementById('manualGrammarFields');
+        host.innerHTML=items.map((x,i)=>'<div class="step-card"><strong>'+escapeHtml(x.title)+'</strong><span class="field-hint">　'+escapeHtml(x.rule.level)+'｜官方 #'+escapeHtml(x.seq)+'</span><div class="proof-hint">請核對適用原稿例句：</div>'+
+          x.examples.map((e,j)=>'<label style="display:block;margin:6px 0"><input type="checkbox" id="manualExample-'+i+'-'+j+'" '+(j===0?'checked':'')+'> #'+e.id+'｜'+escapeHtml(e.text)+'</label>').join('')+
+          '<label class="field-label" for="manualDescription-'+i+'">語法說明（教師確認／補填）</label><textarea class="textarea-control" rows="3" maxlength="800" id="manualDescription-'+i+'" placeholder="請輸入此句型的用法說明">'+escapeHtml(x.description)+'</textarea></div>').join('');
+        document.getElementById('manualGrammarError').textContent='';
+        openModal('modalManualGrammar');
+      }
+      function buildManualGrammarAddition(ctx,choices){
+        // Revalidate candidate IDs against current authoritative evidence,
+        // never trust a stale modal, arbitrary entered sentence or duplicate.
+        if(!ctx||!choices.length)throw Error('尚未選取候選句型。');
+        const eligible=new Map(manualGrammarCandidates(ctx).map(x=>[x.seq,x]));
+        const proof=JSON.parse(JSON.stringify(ctx.proof)),blocks=[],records=[];
+        const seenSeq=new Set(),seenTitle=new Set();
+        for(const choice of choices){
+          const item=eligible.get(String(choice.seq));
+          if(!item||seenSeq.has(item.seq)||seenTitle.has(manualGrammarKey(item.title)))throw Error('候選已納入或重複，請重新勾選。');
+          const explanation=String(choice.description||'').trim().replace(/\r?\n/gu,'\u2028');
+          if(!explanation||!/[\p{Script=Han}]/u.test(explanation)||explanation.length>800||/###|<\/?\w+>/u.test(explanation))throw Error('請完整填寫「'+item.title+'」的語法說明。');
+          const chosen=new Set(choice.exampleIds||[]),examples=item.examples.filter(e=>chosen.has(e.id));
+          if(!examples.length||examples.length!==chosen.size)throw Error('請勾選「'+item.title+'」的相符原稿例句。');
+          seenSeq.add(item.seq);seenTitle.add(manualGrammarKey(item.title));
+          const verified=examples.map(e=>verifiedGrammarEvidence(item.rule,e.text)).filter(Boolean);
+          const ref={seq:item.seq,pattern:item.rule.name,level:item.rule.level,official_example:item.rule.example,exampleIds:examples.map(e=>e.id),status:verified.length===examples.length?(verified.includes('官方例句相符')?'官方例句相符':'原句結構核對'):'句型候選｜教師手動確認'};
+          const record={pattern:item.title,exampleIds:examples.map(e=>e.id),noteIds:[],refs:[ref],missingPatterns:[],phraseExamples:[],officialExamples:[],manualTeacher:true};
+          blocks.push('語法：'+item.title+'\n'+examples.map(e=>'* 例句：'+e.text).join('\n')+'\n* 說明：'+explanation+'\n---');records.push(record);
+          for(const e of examples){
+            const row=proof.rows.find(r=>r.id===e.id);
+            if(!row)throw Error('原稿來源已變更。');
+            row.uses=Array.isArray(row.uses)?row.uses:[];
+            if(!row.uses.some(u=>u.module==='核心語法'&&u.role==='教師手動採用例句'))row.uses.push({module:'核心語法',role:'教師手動採用例句'});
+          }
+        }
+        // Keep every existing byte, including the other four sections and
+        // confirmed level. Insert only in the core grammar section.
+        const ix=ctx.md.search(/^###\s*5\.\s*語法(?:\/詞彙)?診斷室/mu);
+        if(ix<0)throw Error('講義格式不完整，未變更原內容。');
+        const prefix=ctx.md.slice(0,ix);
+        const sep=prefix.endsWith('\n\n')?'':prefix.endsWith('\n')?'\n':'\n\n';
+        const markdown=prefix+sep+blocks.join('\n\n')+'\n\n'+ctx.md.slice(ix);
+        proof.grammar.push(...records);
+        if(Array.isArray(proof.teachingReview))for(const g of records)proof.teachingReview.push({title:g.pattern,module:'核心語法',ids:g.exampleIds,usedIds:g.exampleIds,pendingIds:[],manualTeacher:true});
+        return {markdown,proof,added:records.length};
+      }
+      function confirmManualGrammar(){
+        const ctx=manualGrammarContext(),draft=manualGrammarDraft,err=document.getElementById('manualGrammarError');
+        if(!ctx||currentAbortController||!draft||ctx.md!==draft.md||ctx.raw!==draft.raw||ctx.proof!==draft.proof){err.textContent='原稿或教材已變動，請關閉後重新勾選。';return;}
+        const choices=draft.items.map((x,i)=>({seq:x.seq,description:document.getElementById('manualDescription-'+i).value,
+          exampleIds:x.examples.filter((e,j)=>document.getElementById('manualExample-'+i+'-'+j).checked).map(e=>e.id)}));
+        let result;
+        try{result=buildManualGrammarAddition(ctx,choices);}catch(e){err.textContent=String(e.message||e);return;}
+        const scope=lastAudit.chartScope;
+        // Existing history entry is updated, not duplicated. Preserve its
+        // replay metadata, confirmed grade, original source and model.
+        const items=loadHistory(),item=items.find(x=>x.markdown===ctx.md&&x.rawNote===ctx.raw&&x.sourceProof?.version===1&&
+          x.sourceProof.rawSource===ctx.raw&&!!x.sourceProof.localOnly===!!ctx.proof.localOnly&&
+          (x.sourceProof.replay?.model||'')===(ctx.proof.replay?.model||'')&&(x.sourceProof.replay?.focus||'')===(ctx.proof.replay?.focus||''));
+        let persisted=false;
+        if(item){
+          item.markdown=result.markdown;item.sourceProof=result.proof;
+          try{localStorage.setItem(STORAGE_KEYS.history,JSON.stringify(items));persisted=true;}catch{}
+        }
+        displayOutput(result.markdown,result.proof);
+        runLocalAudit(ctx.raw,result.markdown,false,scope);
+        renderHistoryBadge();refreshReplayButton();manualGrammarDraft=null;closeModal('modalManualGrammar');
+        showToast('已加入 '+result.added+' 個核心語法；未呼叫 AI。'+(persisted?'':'本次講義已更新；未能同步本機歷史紀錄。'));
+      }
+
       function renderTrackTable() {
         if (!lastAudit) return;
         document.getElementById('kpiGrammarHit').hidden=activeTrack!=='grammar';
+        const manualCtx=activeTrack==='grammar'?manualGrammarContext():null;
+        const manualItems=manualGrammarCandidates(manualCtx);manualToolbar(manualCtx,manualItems);
         const empty = (cols, message) => '<tr><td colspan="' + cols + '" style="color:var(--ink-muted)">' + escapeHtml(message) + '</td></tr>';
         const fmt = value => value == null || value === '' ? '—' : escapeHtml(String(value));
         if (activeTrack === 'vocab') {
@@ -3392,14 +3534,16 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           const note = '資料庫 '+rules.length+' 筆；原有通用比對 '+generalized+' 筆，另 '+exactOnly+' 筆僅比對官方例句。已採用核心語法與其他原稿證據分列；「原句結構核對」表示符合已檢查的句型規則，其他語法功能仍待教師審閱；無官方對應時不填級別。';
           const display=lastAudit.grammarDisplay||{selected:[],others:[]};
           const section=(label)=>'<tr><td colspan="4"><b>'+fmt(label)+'</b></td></tr>';
+          const manualSeq=new Set(manualItems.map(x=>x.seq));
           const chosen=display.selected.map(g=>{
             const ref=g.refs.map(r=>'#'+fmt(r.seq)+' '+fmt(r.pattern)+(r.status?'｜'+fmt(r.status):'')).join('<br>')||'教師／文本語法；未對應官方語法點';
-            return '<tr><td><b>'+fmt(g.pattern)+'</b><br>'+ref+'</td><td>'+ (g.refs.map(r=>fmt(r.level)).join('<br>')||'—')+'</td><td>'+
+            const manuallyAdded=(currentSourceProof?.grammar||[]).some(p=>p.manualTeacher&&p.pattern===g.pattern);
+            return '<tr><td><b>'+fmt(g.pattern)+'</b>'+(manuallyAdded?'<br><small>教師已採用</small>':'')+'<br>'+ref+'</td><td>'+ (g.refs.map(r=>fmt(r.level)).join('<br>')||'—')+'</td><td>'+
               (g.evidence.map(e=>'#'+fmt(e.id)+'｜'+(e.phrase?'原稿短語：':'原稿：')+fmt(e.text)).join('<br>')||((g.officialExamples||[]).length?'原稿無完整例句；已補官方例句（右欄）':(g.generatedExamples||[]).length?'AI 補充教學例句（待教師審閱）：'+g.generatedExamples.map(e=>fmt(e.text)).join('<br>'):'原稿無相符完整例句，待補'))+
               (g.noteIds.length?'<br>教師筆記：'+fmt(g.noteIds.map(id=>'#'+id).join('、')):'')+
               '</td><td>'+(g.refs.map(r=>fmt(r.official_example)).join('<br>')||'—')+'</td></tr>';
           }).join('');
-          const other=display.others.map(g=>'<tr><td>#'+fmt(g.seq)+' '+fmt(g.name)+'</td><td>'+fmt(g.band)+' '+fmt(g.level)+'</td><td>'+
+          const other=display.others.map(g=>'<tr><td>'+(manualSeq.has(String(g.seq))?'<label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer"><input type="checkbox" data-manual-grammar value="'+fmt(g.seq)+'" aria-label="勾選 '+fmt(g.name)+'" style="margin-top:4px"><span>#'+fmt(g.seq)+' '+fmt(g.name)+'</span></label>':'#'+fmt(g.seq)+' '+fmt(g.name))+'</td><td>'+fmt(g.band)+' '+fmt(g.level)+'</td><td>'+
             g.evidence.map(e=>'<b>'+fmt(e.type)+'：</b>'+(e.id?'#'+fmt(e.id)+'｜':'')+fmt(e.sentence)+'<br><small>命中：'+fmt(e.matched)+'</small>').join('<br><br>')+
             '<br><small>原稿命中 '+g.count+' 筆</small></td><td>'+fmt(g.example)+'</td></tr>').join('');
           const pending=(display.pending||[]).map(g=>'<tr><td>'+fmt(g.pattern)+'</td><td>待確認</td><td>'+fmt(g.reason)+'<br>'+fmt(g.noteIds.map(id=>'#'+id).join('、'))+'</td><td>—</td></tr>').join('');
@@ -3864,7 +4008,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           const refs=(g.refs||[]).map(c=>'<div class="proof-meta">TBCL 語法點 '+esc(c.seq)+'｜'+esc(c.pattern)+'｜'+esc(c.level)+(c.status?'｜'+esc(c.status):'')+
             '<br>原稿例句／示例：'+esc(c.exampleIds.map(id=>'#'+id).join('、'))+
             (c.official_example?'<br>官方參考例句：'+esc(c.official_example):'')+'</div>').join('');
-          return '<div class="proof-row"><strong>'+esc(g.pattern)+'</strong>'+
+          return '<div class="proof-row"><strong>'+esc(g.pattern)+'</strong>'+(g.manualTeacher?'<div class="proof-meta">教師手動採用及確認說明</div>':'')+
             (g.noteIds.length?'<div class="proof-meta">教師原稿筆記：'+esc(g.noteIds.map(id=>'#'+id).join('、'))+'</div>':'')+
             (g.exampleIds.length?'<div class="proof-meta">引用原稿例句：'+esc(g.exampleIds.map(id=>'#'+id).join('、'))+'</div>':'<div class="proof-meta">原稿無可核對的完整例句</div>')+
             ((g.phraseExamples||[]).length?'<div class="proof-meta">原稿短語示例：'+esc(g.phraseExamples.map(e=>'#'+e.id+' '+e.text).join('、'))+'</div>':'')+
@@ -6117,6 +6261,9 @@ END OF TERMS AND CONDITIONS
       document.getElementById('charDiffFilter').addEventListener('change',renderCharDiff);
       document.getElementById('btnConfirmLevel').addEventListener('click',confirmTeacherLevel);
       document.getElementById('sourceProofFilter').addEventListener('change',renderSourceProof);
+      els.auditTbody.addEventListener('change',e=>{if(e.target.matches?.('input[data-manual-grammar]'))updateManualGrammarButton();});
+      document.getElementById('btnManualGrammar').addEventListener('click',openManualGrammar);
+      document.getElementById('btnConfirmManualGrammar').addEventListener('click',confirmManualGrammar);
       document.getElementById('auditChartScope').addEventListener('change',()=>{
         if(lastAudit&&!lastAudit.rawMode&&currentMarkdown)runLocalAudit(els.notesInput.value.trim(),currentMarkdown,false,document.getElementById('auditChartScope').value);
       });
