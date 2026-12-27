@@ -1439,6 +1439,7 @@
 
           <div class="generate-row">
             <button type="button" class="btn btn-primary btn-generate" id="btnGenerate">生成 TBCL 結構化講義</button>
+            <button type="button" class="btn btn-gold btn-sm" id="btnLocalAnalyze">本地分析（免金鑰）</button>
             <button type="button" class="btn btn-danger-outline" id="btnCancel" style="display: none;">停止</button>
           </div>
 
@@ -1447,12 +1448,12 @@
             <span id="genTimer"></span>
           </div>
           <section class="source-proof" id="sourceRecoveryPanel" hidden aria-live="polite">
-            <strong>本地來源重核（不消耗 AI 額度）</strong>
+            <strong>本地原稿分析與課文確認（不消耗 AI 額度）</strong>
             <p class="proof-hint" id="sourceRecoveryStatus"></p>
             <label class="field-label" id="sourceRecoveryLabel" for="sourceRecoveryChoice">請確認一個主題</label>
             <select class="proof-filter" id="sourceRecoveryChoice"></select>
             <div id="sourceRecoveryPreview" class="proof-row" style="white-space:pre-wrap"></div>
-            <button type="button" class="btn btn-primary btn-sm" id="btnSourceRecovery" disabled>確認此核心課文並本地重核</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnSourceRecovery" disabled>確認單一主題並建立本地草稿</button>
           </section>
           <details class="source-proof" id="sourceProofPanel">
             <summary>原文使用證明 <small id="sourceProofSummary">完成生成後顯示逐句來源與引用狀態</small></summary>
@@ -1555,20 +1556,21 @@
 
         <!-- Sub-tab 2: Local TBCL Audit & Charts (NO AI) -->
         <div class="audit-viewport" id="subpanelAudit" style="display: none;">
+          <p class="proof-hint" id="auditScopeNotice" aria-live="polite">分析範圍：生成教材。</p>
           <details class="audit-overview"><summary>來源稽核、統計數據與圖表（展開／收合）</summary>
           <div class="audit-card">
             <h3>生成來源與原稿字元涵蓋稽核（僅留存於本站，不送入 PDF）</h3>
             <div class="pipeline-grid">
               <div class="pipeline-step"><strong>1. 原稿鎖定</strong><span id="pfRawChars">0 字</span></div>
-              <div class="pipeline-step"><strong>2. 結構化轉化</strong><span>六大模組輸出</span></div>
+              <div class="pipeline-step"><strong>2. 結構化轉化</strong><span id="auditPipelineOutput">六大模組輸出</span></div>
               <div class="pipeline-step"><strong>3. 本地三軌查核</strong><span id="pfDbReady">無 AI 介入</span></div>
-              <div class="pipeline-step"><strong>4. 純淨交接</strong><span>僅六大模組進 PDF</span></div>
+              <div class="pipeline-step"><strong>4. 純淨交接</strong><span id="auditPipelinePdf">僅六大模組進 PDF</span></div>
             </div>
           </div>
 
           <div class="kpi-grid">
             <div class="kpi-box">
-              <div class="kpi-label">原稿字元涵蓋率</div>
+              <div class="kpi-label" id="auditFidelityLabel">原稿字元涵蓋率</div>
               <div class="kpi-val" id="kpiFidelity">—</div>
               <div class="kpi-sub" id="kpiStripped">原稿拉丁字母片段 0</div>
             </div>
@@ -1592,23 +1594,23 @@
           <div class="audit-card">
             <h3>科學化分布與 OLS 回歸分析</h3>
             <div class="level-proof" aria-label="本次教材分級分析">
-              <h3>本次教材分級分析</h3>
+              <h3 id="auditLevelTitle">本次教材分級分析</h3>
               <div class="level-proof-grid">
                 <div>AI 初步預估<strong id="levelAiEstimate">—</strong></div>
                 <div>本地詞彙涵蓋參考（95%）<strong id="levelLocalEstimate">—</strong></div>
                 <div>AI 級別的實際詞彙涵蓋率<strong id="levelAiCoverage">—</strong></div>
-                <div>教材建議級別<strong id="levelRecommendation">—</strong></div>
+                <div><span id="auditRecommendationLabel">教材建議級別</span><strong id="levelRecommendation">—</strong></div>
               </div>
               <p id="levelEvidenceSummary" aria-live="polite">完成分析後，顯示本次教材的分級與本地查核證據。</p>
               <div class="proof-meta"><label for="teacherLevelSelect">教師確認教材級別：</label> <select id="teacherLevelSelect" disabled><option value="">待確認</option><option value="1">第1級</option><option value="2">第2級</option><option value="3">第3級</option><option value="4">第4級</option><option value="5">第5級</option><option value="6">第6級</option><option value="7">第7級</option></select> <button type="button" class="btn" id="btnConfirmLevel">確認級別</button>（本地調整，不呼叫 AI）</div>
-              <p>AI 先依教材內容預估級別；本地查核再用 TBCL 詞表計算詞彙涵蓋率。95% 是本工具的教材分析參考值，不是 TBCL 官方教材分級門檻。</p>
+              <p id="auditLevelMethod">AI 先依教材內容預估級別；本地查核再用 TBCL 詞表計算詞彙涵蓋率。95% 是本工具的教材分析參考值，不是 TBCL 官方教材分級門檻。</p>
             </div>
             <div class="chart-grid-2">
               <div class="chart-box">
                 <div class="chart-title">詞彙等級分布（不重複詞條數）</div>
                 <svg id="svgBar" viewBox="0 0 420 220"></svg>
                 <details class="chart-reading"><summary>圖表說明</summary>
-                  <p><strong>每一條橫棒</strong>代表正文與情境對話中，某個 TBCL 級別有多少種不同詞語。同一詞反覆出現也只計一次；星號級別沿用官方詞表，累積時歸入對應數字級別。</p>
+                  <p><strong>每一條橫棒</strong>代表<span id="auditBarScope">正文與情境對話</span>中，某個 TBCL 級別有多少種不同詞語。同一詞反覆出現也只計一次；星號級別沿用官方詞表，累積時歸入對應數字級別。</p>
                   <p>專有名詞、詞表查無、斷詞待確認及多級詞分開呈現；它們不是已證實的超綱詞。</p>
                   <p><strong>WDI</strong>是以詞語出現次數加權的可定級詞彙等級平均。越接近1，代表已定級的出現詞語整體偏基礎，但不表示所有詞都簡單。<strong>TTR</strong>＝不同詞形數 ÷ 分詞總次數，反映詞彙多樣性；受教材長度與斷詞方式影響，不宜直接比較長短不同的文本。</p>
                   <p><strong>資料來源：</strong>國家教育研究院《詞語表》，本工具載入 tbcl-vocab-2026.json；<a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener noreferrer">官方資料及授權說明</a>。</p>
@@ -1620,7 +1622,7 @@
                 <svg id="svgCdf" viewBox="0 0 420 220"></svg>
                 <details class="chart-reading"><summary>圖表說明</summary>
                   <p><strong>藍點：</strong>截至該級別，已涵蓋多少比例的可定級詞語。例如 L3 是第1至3級詞數加總，再除以全部可定級詞數。</p>
-                  <p><strong>紅色橫線：</strong>本工具採用的95%詞彙涵蓋參考。<strong>金色直線：</strong>AI 預估級別。藍色曲線第一次達到紅線的級別是本地詞彙涵蓋參考；兩者一致可提供詞彙層次的交叉查核，不一致則應檢視詞語、語法與教學目標。</p>
+                  <p><strong>紅色橫線：</strong>本工具採用的95%詞彙涵蓋參考。<strong>金色直線：</strong>AI 預估級別（未使用 AI 時不顯示）。藍色曲線第一次達到紅線的級別是本地詞彙涵蓋參考；兩者一致可提供詞彙層次的交叉查核，不一致則應檢視詞語、語法與教學目標。</p>
                   <p>尚未定級的詞語不在分母中；95% 不是官方分級或學習效果的判定值，不能據此保證學生理解全文。</p>
                 </details>
                 <details class="chart-reading"><summary>本次分析總結</summary><p id="cdfSummary" aria-live="polite">完成分析後，逐級呈現累積詞數、百分比與教學解讀。</p></details>
@@ -1637,11 +1639,11 @@
               <details class="chart-reading" aria-label="圖表說明">
                 <summary>圖表說明</summary>
                 <p><strong>藍點：</strong>每個點代表一個漢字。橫軸是它在書面語料中的字頻，縱軸是口語字頻，兩軸都經對數轉換。</p>
-                <p><strong>金線：</strong>根據這份教材中具有有效字頻的所有不同漢字，算出書面與口語字頻的整體參考趨勢；不是書面與口語字頻相等的線。</p>
+                <p><strong>金線：</strong>根據<span id="auditScatterScope">這份教材</span>中具有有效字頻的所有不同漢字，算出書面與口語字頻的整體參考趨勢；不是書面與口語字頻相等的線。</p>
                 <ul>
                   <li><strong>金線上方：</strong>該字的實際口語字頻，比具有相近書面字頻的漢字所呈現的迴歸參考值高。教師可進一步查找口語、聽力、會話例句，檢查是否適合補充情境。</li>
                   <li><strong>金線下方：</strong>實際口語字頻低於該參考值，可進一步查找書面語境，評估是否適合搭配閱讀活動。</li>
-                  <li><strong>接近金線：</strong>該字的書面與口語字頻關係接近本次教材的整體趨勢，可依實際教學需求安排跨語體練習。</li>
+                  <li><strong>接近金線：</strong>該字的書面與口語字頻關係接近<span id="auditScatterNear">本次教材</span>的整體趨勢，可依實際教學需求安排跨語體練習。</li>
                 </ul>
                 <p>這不是直接比較同一字的書面與口語次數。點選任一藍點或查看下方清單，可找到實際漢字及頻率；字頻提供語料運用的線索，仍需查閱語境。</p>
               </details>
@@ -1660,7 +1662,7 @@
               </details>
               <details class="chart-method">
                 <summary>統計方法與資料來源</summary>
-                <p><strong>分析範圍：</strong>核心課文與情境對話；每種不同漢字僅計一次，且書面與口語字頻皆有效，才納為樣本 n。n 不是全文字數或漢字總出現次數。</p>
+                <p><strong>分析範圍：</strong><span id="auditMethodScope">核心課文與情境對話</span>；每種不同漢字僅計一次，且書面與口語字頻皆有效，才納為樣本 n。n 不是全文字數或漢字總出現次數。</p>
                 <p><strong>資料處理：</strong>書面與口語字頻皆為每百萬字的頻率。採用 log₁₀(f＋1) 轉換，可壓縮極高與極低字頻的尺度差距，使不同頻率層級的漢字能在同一尺度比較；f 為原始字頻。</p>
                 <p><strong>OLS 線性迴歸：</strong>以書面字頻的對數值 x 推算口語字頻的對數參考值 ŷ＝ax＋b，使各分布點與金線的垂直距離平方和最小。還原為字頻參考值則為 10<sup>ŷ</sup>－1。斜率 a 表示趨勢方向與變化程度，並非口語與書面原始頻率的固定比例。</p>
                 <p><strong>R²（判定係數）：</strong>表示本次樣本的口語字頻對數值變異，有多少比例可由書面字頻的線性關係解釋。數值越接近1，這次的迴歸式與樣本點越貼合。直接呈現實際 R² 與解釋比例，不將描述性擬合值當成統計顯著性檢定。樣本過少或無有效變異時不可推論。</p>
@@ -1678,13 +1680,13 @@
                 <button type="button" class="tab-btn" data-track="chars">漢字萃取表</button>
                 <button type="button" class="tab-btn" data-track="grammar">語法萃取表</button>
               </div>
-              <span class="field-hint">詞彙／漢字：正文＋對話；語法：原稿及核心語法</span>
+              <span class="field-hint" id="auditTrackScope">詞彙／漢字：正文＋對話；語法：原稿及核心語法</span>
             </div>
             <div class="table-scroll">
               <table class="audit-table">
                 <thead id="auditThead"></thead>
                 <tbody id="auditTbody">
-                  <tr><td colspan="4" style="color:var(--ink-muted);">完成講義生成後將自動執行本地三軌比對。</td></tr>
+                  <tr><td colspan="4" style="color:var(--ink-muted);">貼上原稿後，可先執行本地分析，不需要金鑰。</td></tr>
                 </tbody>
               </table>
             </div>
@@ -2647,8 +2649,10 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           ((a.rank != null) - (b.rank != null)) || (b.count - a.count));
       }
 
-      function runLocalAudit(rawText, markdown) {
-        const auditText = extractAuditText(markdown, rawText);
+      function runLocalAudit(rawText, markdown, rawMode=false) {
+        const auditText = rawMode ? rawAuditText(rawText) : extractAuditText(markdown, rawText);
+        const proof=rawMode?null:currentSourceProof;
+        setAuditScope(rawMode,proof);
         const vocabRows = collectAuditVocab(auditText,markdown);
 
         const charCounts = new Map();
@@ -2662,7 +2666,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const grammarHits = findGrammarCandidates(auditText);
 
         const levelMatch = markdown.match(/TBCL\s*第\s*([1-7])\s*級/);
-        const targetLevel = levelMatch ? Number(levelMatch[1]) : null;
+        const targetLevel = rawMode ? summarizeLevelEvidence(vocabRows,null).local?.level??null : levelMatch ? Number(levelMatch[1]) : null;
         const uniqueTotal = vocabRows.length;
         const tokenTotal = vocabRows.reduce((s, r) => s + r.count, 0);
         const outRows = vocabRows.filter(r => r.out);
@@ -2696,23 +2700,41 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           .map(r => ({ x: Math.log10(r.entry.writtenFreq + 1), y: Math.log10(r.entry.spokenFreq + 1), char:r.char, written:r.entry.writtenFreq, spoken:r.entry.spokenFreq }));
         const reg = computeOls(pts);
 
-        lastAudit = { targetLevel, vocabRows, charRows, grammarHits, grammarDisplay:localGrammarDisplayRows(rawText,markdown,currentSourceProof,grammarHits), buckets: [...buckets.entries()].sort((a, b) => levelRank(a[0]) - levelRank(b[0])), reg };
+        lastAudit = { rawMode, targetLevel, vocabRows, charRows, grammarHits, grammarDisplay:localGrammarDisplayRows(rawText,markdown,proof,grammarHits), buckets: [...buckets.entries()].sort((a, b) => levelRank(a[0]) - levelRank(b[0])), reg };
 
-        els.kpiFidelity.textContent = `${fidelity.toFixed(1)}%`;
+        if(rawMode){
+          const units=buildSourceUnits(rawText);
+          const display=lastAudit.grammarDisplay;
+          const existing=new Map(display.others.map(r=>[String(r.seq),r]));
+          for(const group of collectTeacherPatternNotes(units)) for(const item of group.items){
+            const rule=reviewedRuleForPattern(item.text);
+            if(rule){
+              const evidence={id:item.id,type:'教師指定公式（例句與語法功能待核）',sentence:item.text,matched:rule.name};
+              let row=existing.get(String(rule.seq));
+              if(!row){row={...rule,count:0,evidence:[]};existing.set(String(rule.seq),row);display.others.push(row);}
+              if(!row.evidence.some(e=>e.id===item.id)){row.evidence.push(evidence);row.count++;}
+            }else display.pending.push({pattern:item.text,noteIds:[item.id,...group.explanationIds],reason:'教師原稿指定；尚未確認官方語法點或完整例句'});
+          }
+        }
+        els.kpiFidelity.textContent = rawMode ? "—" : `${fidelity.toFixed(1)}%`;
         els.kpiStripped.textContent = `原稿拉丁字母片段 ${stripped} 處`;
         els.kpiFit.textContent = fitRate == null ? '—' : `${fitRate.toFixed(1)}%`;
         els.kpiWdi.textContent = `WDI ${wdi == null ? '—' : wdi.toFixed(2)}・可定級 ${ratedRows.length}/${uniqueTotal}`;
         els.kpiOut.textContent = `${outMulti} / ${outRows.length}`;
         els.kpiOutRate.textContent = outRate == null ? '未比對率 —' : `未比對率 ${outRate.toFixed(1)}%`;
         els.kpiTtr.textContent = ttr == null ? '—' : ttr.toFixed(3);
-        els.kpiGrammarHit.textContent = `正文語法候選 ${grammarHits.length} 項（待核對）；原稿其他候選 ${lastAudit.grammarDisplay.others.length} 項`;
+        els.kpiGrammarHit.textContent = rawMode ? `原稿語法證據 ${lastAudit.grammarDisplay.others.length} 項（結構核對／待確認）` : `正文語法候選 ${grammarHits.length} 項（待核對）；原稿其他候選 ${lastAudit.grammarDisplay.others.length} 項`;
 
         drawBar(lastAudit.buckets);
-        drawLevelEvidence(vocabRows,targetLevel,wdi,ttr,currentSourceProof);
-        drawCdf(vocabRows, currentSourceProof?.levelDecision?currentSourceProof.levelDecision.ai:targetLevel);
+        drawLevelEvidence(vocabRows,targetLevel,wdi,ttr,proof,rawMode);
+        drawCdf(vocabRows, rawMode?null:proof?.levelDecision?proof.levelDecision.ai:targetLevel);
         drawScatter(reg);
+        if(rawMode){
+          const summary=document.getElementById('regSummary');
+          summary.textContent=summary.textContent.replace(/本教材/g,'本次原稿').replace(/本次教材/g,'本次原稿');
+        }
         renderTrackTable();
-        els.syncBadge.textContent = '已同步最新講義';
+        els.syncBadge.textContent = rawMode?'本地原稿分析（未生成講義）':proof?.localOnly?'本地草稿分析（教師確認）':'已同步最新講義';
       }
 
       function drawBar(buckets) {
@@ -2747,22 +2769,22 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const band=level<=3?'基礎級 (Basic)':level<=5?'進階級 (Advanced)':'精熟級 (Proficient)';
         return level?'TBCL 第 '+level+' 級 / '+band:'TBCL 等級待確認';
       }
-      function drawLevelEvidence(vocabRows,targetLevel,wdi,ttr,proof=null){
-        const ai=proof?.levelDecision?.ai??(proof?.levelDecision?null:targetLevel);
+      function drawLevelEvidence(vocabRows,targetLevel,wdi,ttr,proof=null,rawMode=false){
+        const ai=rawMode?null:proof?.levelDecision?.ai??(proof?.levelDecision?null:targetLevel);
         const e=summarizeLevelEvidence(vocabRows,ai);
         const pct=p=>p==null?'—':p.toFixed(1)+'%';
         const set=(id,value)=>{document.getElementById(id).textContent=value;};
-        set('levelAiEstimate',ai==null?'待確認':('TBCL 第'+ai+'級'));
+        set('levelAiEstimate',ai==null?(rawMode||proof?.localOnly?'未使用 AI':'待確認'):('TBCL 第'+ai+'級'));
         set('levelLocalEstimate',e.local?'第'+e.local.level+'級｜'+e.local.count+'/'+e.total+'（'+pct(e.local.rate)+'）':'資料不足');
         set('levelAiCoverage',e.chosen?e.chosen.count+'/'+e.total+'（'+pct(e.chosen.rate)+'）':'資料不足');
         const decision=proof?.levelDecision;
-        const compare=!e.local||ai==null?'目前無法完整比較兩者。':e.local.level===ai?'本地詞彙涵蓋參考與 AI 預估一致。':'本地詞彙涵蓋參考為第'+e.local.level+'級，與 AI 第'+ai+'級不同。';
+        const compare=proof?.localOnly?'未使用 AI，僅提供本地參考。':!e.local||ai==null?'目前無法完整比較兩者。':e.local.level===ai?'本地詞彙涵蓋參考與 AI 預估一致。':'本地詞彙涵蓋參考為第'+e.local.level+'級，與 AI 第'+ai+'級不同。';
         const adopted=(proof?.grammar||[]).flatMap(g=>g.refs||[]).filter(r=>r.status==='原句結構核對' || r.status==='官方例句相符');
         const unique=[...new Map(adopted.map(r=>[r.seq,r])).values()];
         const above=unique.filter(r=>targetLevel!=null&&levelRank(r.level)>targetLevel);
         const grammarText=unique.length?'已採用並完成原句結構／官方例句核對的語法 '+unique.length+' 項'+(above.length?'；較建議級別高：'+above.map(r=>r.pattern+'（'+r.level+'）').join('、')+'，請查核教學需求。':'。'):'目前未有已核對的官方語法級別；不可用候選數量判定難度。';
-        const levelText=decision?' 教材建議：'+(targetLevel?'第'+targetLevel+'級':'待確認')+'。'+(decision.teacherLevel?'教師已選定級別。':'依 AI 初估及95%詞彙參考取較高者，不因高頻初級詞彙降級；語法證據與未定級項目供教師確認。'):'';
-        set('levelRecommendation',targetLevel==null?'待確認':'第'+targetLevel+'級'+(decision?.teacherLevel?'（教師選定）':'（建議）'));
+        const levelText=decision?' 教材建議：'+(targetLevel?'第'+targetLevel+'級':'待確認')+'。'+(decision.teacherLevel?'教師已選定級別。':proof?.localOnly?'本地詞彙涵蓋參考，未使用 AI；其他語法證據與未定級項目供教師確認。':'依 AI 初估及95%詞彙參考取較高者，不因高頻初級詞彙降級；語法證據與未定級項目供教師確認。'):'';
+        set('levelRecommendation',targetLevel==null?'待確認':'第'+targetLevel+'級'+(rawMode?'（原稿參考）':decision?.teacherLevel?'（教師選定）':'（建議）'));
         const selector=document.getElementById('teacherLevelSelect');
         selector.disabled=!decision;selector.value=targetLevel==null?'':String(targetLevel);
         set('levelEvidenceSummary','本次可定級 '+e.total+'／'+e.all+' 種詞語／片段；另 '+e.unrated+' 種尚無確定級別，不計入95%分母。'+compare+levelText+' '+grammarText);
@@ -2778,10 +2800,17 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           '。第一個達95%參考線的級別是 L'+e.local.level+'。'+compare+
           (e.chosen?' 以 AI 預估級別為課程目標時，尚有 '+(e.total-e.chosen.count)+' 種可定級詞語高於此級，教師可針對這些詞提供語境、例句或課前預習。':' 請先確認教材目標級別。')+
           '另 '+e.unrated+' 種未定級不在分母內。':'沒有可定級詞語，無法計算本地累積涵蓋率或參考級別。');
+        if(rawMode){
+          set('levelEvidenceSummary','原稿（含教師筆記）可定級 '+e.total+'／'+e.all+' 種；未定級 '+e.unrated+' 種。'+(e.local?'首次達95%為第'+e.local.level+'級。':'資料不足，無法預估級別。')+' 這是原稿詞彙參考，不是教材定級；尚未採用任何課文或語法。');
+          const bar=document.getElementById('barSummary');
+          bar.textContent=bar.textContent.replace('本次核心課文及情境對話中','本次原稿（含教師筆記）中');
+          const cdf=document.getElementById('cdfSummary');
+          cdf.textContent=cdf.textContent.replace(compare,'尚未使用 AI，沒有金色級別線。').replace('請先確認教材目標級別。','確認核心課文後，另行計算教材級別。');
+        }
       }
 
       function confirmTeacherLevel(){
-        const proof=currentSourceProof;if(!proof?.levelDecision||!currentMarkdown)return;
+        const proof=currentSourceProof;if(lastAudit?.rawMode||!proof?.levelDecision||!currentMarkdown)return;
         const n=Number(document.getElementById('teacherLevelSelect').value);
         if(!Number.isInteger(n)||n<1||n>7)return;
         const before=currentMarkdown;
@@ -2931,7 +2960,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
               '｜' + fmt(e.level) + '｜' + fmt(e.zy) + ' / ' + fmt(e.py)).join('<br>');
             return '<tr><td>' + escapeHtml(r.text) + '</td><td>' + grade +
               '</td><td>' + (refs || fmt(r.reason||'未能對應詞表，不等同確定表外詞')) + '</td><td>' + r.count + '</td></tr>';
-          }).join('') || empty(4, '核心課文及情境對話沒有可供比對的漢字。'));
+          }).join('') || empty(4, lastAudit.rawMode?'原稿沒有可供比對的漢字。':'核心課文及情境對話沒有可供比對的漢字。'));
         } else if (activeTrack === 'chars') {
           els.auditThead.innerHTML = '<tr><th>漢字／序號</th><th>等別／級別</th><th>書面／口語字頻（每百萬字）</th><th>次數</th></tr>';
           els.auditTbody.innerHTML = lastAudit.charRows.map(r => '<tr><td>' +
@@ -2959,8 +2988,8 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             g.evidence.map(e=>'<b>'+fmt(e.type)+'：</b>'+(e.id?'#'+fmt(e.id)+'｜':'')+fmt(e.sentence)+'<br><small>命中：'+fmt(e.matched)+'</small>').join('<br><br>')+
             '<br><small>原稿命中 '+g.count+' 筆</small></td><td>'+fmt(g.example)+'</td></tr>').join('');
           const pending=(display.pending||[]).map(g=>'<tr><td>'+fmt(g.pattern)+'</td><td>待確認</td><td>'+fmt(g.reason)+'<br>'+fmt(g.noteIds.map(id=>'#'+id).join('、'))+'</td><td>—</td></tr>').join('');
-          els.auditTbody.innerHTML=empty(4,note)+section('已納入核心語法')+(chosen||empty(4,'目前教材沒有可追溯的核心語法紀錄。'))+
-            (pending?section('教師指定語法・待補完整例句')+pending:'')+
+          els.auditTbody.innerHTML=empty(4,note)+section('已納入核心語法')+(chosen||empty(4,lastAudit.rawMode?'原稿分析階段，尚未選入教材。':'目前教材沒有可追溯的核心語法紀錄。'))+
+            (pending?section(lastAudit.rawMode?'教師指定語法／搭配・待確認':'教師指定語法・待補完整例句')+pending:'')+
             section('原稿中的其他 TBCL 語法證據（未納入核心語法；區分結構核對與待確認候選）')+(other||empty(4,'沒有其他可核對的候選。'));
         }
       }
@@ -3312,6 +3341,13 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         els.previewContainer.innerHTML = renderHandoutHtml(md);
         els.rawContainer.value = md;
         computeModuleChecklist(md);
+        if(sourceProof?.localOnly){
+          const sections=md.split(/^###\s*[1-5]\. [^\n]*\n?/mu).slice(1);
+          const names=['核心課文','核心詞彙','情境對話','核心語法','語法/詞彙診斷室'];
+          const filled=sections.map(section=>!!section.trim());
+          const grade=/^TBCL\s*第\s*[1-7]\s*級/m.test(md);
+          els.moduleCheckbar.innerHTML='<span class="check-pill '+(grade?'ok':'')+'">'+(grade?'✓ ':'○ ')+'TBCL 分級</span>'+names.map((n,i)=>'<span class="check-pill '+(filled[i]?'ok':'')+'">'+(filled[i]?'✓ ':'○ ')+(i+1)+'. '+n+(filled[i]?'':'（待確認）')+'</span>').join('');
+        }
         setOutputViewState('content');
         const chars = md.replace(/\s+/g, '').length;
         const lines = md.split('\n').filter(l => l.trim()).length;
@@ -3942,7 +3978,7 @@ END OF TERMS AND CONDITIONS
         }
         return localTwConverter(text);
       }
-      function renderSourcePlan(rawPlan, units, emphasis, precomputedEvidence=localGrammarEvidence(units), rawSource='', coreChoice=null) {
+      function renderSourcePlan(rawPlan, units, emphasis, precomputedEvidence=localGrammarEvidence(units), rawSource='', coreChoice=null, localOnly=false) {
         let plan = typeof rawPlan === 'string' ? parseSourcePlan(rawPlan) : rawPlan;
         const byId = new Map(units.map(u => [u.id, {...u}]));
         const warnings = [];
@@ -4093,7 +4129,7 @@ END OF TERMS AND CONDITIONS
         }
         // Recover full original dialogue blocks overlooked by the model.
         // No guessing of roles or topic, no crossing source paragraph boundaries.
-        for(const block of byParagraph.values()){
+        for(const block of localOnly?[]:byParagraph.values()){
           if(block.some(u=>visibleIds.has(u.id)))continue;
           if(!block.every(u=>u.labelKind==='speaker'&&u.cleaned&&!explicitError(u)&&
             (!excluded.has(u.id)||excluded.get(u.id)==='fragment')))continue;
@@ -4619,7 +4655,7 @@ END OF TERMS AND CONDITIONS
         diagnostics.splice(0,0,...teacherEntries);
         // Only when teacher notes do not already give a contrast, supplement
         // with one genuine local, source-based diagnostic, in grade priority.
-        if(!diagnostics.length){
+        if(!localOnly&&!diagnostics.length){
           for(const g of grammarProof){
             const rule=(db.grammarRules||[]).find(r=>g.refs.some(ref=>String(ref.seq)===r.seq)&&reviewedGrammar.has(r.seq))||reviewedRuleForPattern(g.pattern);
             for(const id of g.exampleIds){
@@ -4649,8 +4685,128 @@ END OF TERMS AND CONDITIONS
           else if(excluded.has(r.id))r.reason=(reasons[excluded.get(r.id)]||'未納入正文')+'（分類紀錄）';
           else r.reason='未選入正文；主題或文體待確認';
         }
-        const sourceProof={version:1,rows:[...proofRows.values()],grammar:grammarProof,pendingGrammar,levelDecision};
+        const sourceProof={version:1,rows:[...proofRows.values()],grammar:grammarProof,pendingGrammar,levelDecision,...(localOnly?{localOnly:true}:{})};
         return { markdown, sourceProof, warnings:[...new Set(warnings)] };
+      }
+
+      // Local source analysis: no model response, no secret, no generated text.
+      let rawAnalysisSnapshot=null;
+      function rawAuditText(raw){
+        return buildSourceUnits(raw).filter(u=>!isSourceDivider(u.text))
+          .map(u=>stripMarkedPronunciation((u.part===0&&u.labelKind!=='speaker'?u.label:'')+u.text))
+          .filter(Boolean).join('\n');
+      }
+      function setAuditScope(rawMode,proof){
+        const set=(id,v)=>{document.getElementById(id).textContent=v;};
+        set('auditScopeNotice',rawMode?
+          '分析範圍：本次原稿（含教師筆記及原稿偏誤，排除純分隔線與標音）；尚未確認教材，這些數據不是成品教材數據。':
+          proof?.localOnly?'分析範圍：教師選定核心課文＋已確認教材對話（本地草稿，未使用 AI）；語法表仍列原稿候選。':'分析範圍：生成教材核心課文與情境對話；語法表另列原稿證據。');
+        set('auditPipelineOutput',rawMode?'原稿待選課文':'六大模組輸出');
+        set('auditPipelinePdf',rawMode?'原稿分析不送 PDF':'僅六大模組進 PDF');
+        set('auditFidelityLabel',rawMode?'教材收錄涵蓋率（尚未生成）':'原稿字元涵蓋率');
+        set('auditLevelTitle',rawMode?'本次原稿分級參考':'本次教材分級分析');
+        set('auditRecommendationLabel',rawMode?'原稿詞彙級別參考':'教材建議級別');
+        set('auditLevelMethod',rawMode?'本地依原稿詞表計算涵蓋率，不使用 AI。95% 是本工具的分析參考值，不是官方教材分級門檻。':proof?.localOnly?'本地依教師選定課文計算詞彙涵蓋率，未使用 AI。95% 是本工具的教材分析參考值，不是 TBCL 官方教材分級門檻。':'AI 先依教材內容預估級別；本地查核再用 TBCL 詞表計算詞彙涵蓋率。95% 是本工具的教材分析參考值，不是 TBCL 官方教材分級門檻。');
+        set('auditBarScope',rawMode?'本次原稿（含教師筆記）':'正文與情境對話');
+        set('auditScatterScope',rawMode?'本次原稿':'這份教材');
+        set('auditScatterNear',rawMode?'本次原稿':'本次教材');
+        set('auditMethodScope',rawMode?'本次原稿（含教師筆記及偏誤；排除純分隔線與標音）':'核心課文與情境對話');
+        set('auditTrackScope',rawMode?'三表均分析目前原稿；尚未採用為教材':'詞彙／漢字：正文＋對話；語法：原稿及核心語法');
+        document.getElementById('sourceProofPanel').hidden=rawMode;
+        if(!rawMode)rawAnalysisSnapshot=null;
+      }
+      function markRawInputChanged(){
+        if(!rawAnalysisSnapshot||!lastAudit?.rawMode)return;
+        if(els.notesInput.value.trim()!==rawAnalysisSnapshot.rawNotes||els.emphasisInput.value.trim()!==rawAnalysisSnapshot.emphasisRaw){
+          document.getElementById('auditScopeNotice').textContent='原稿已變動；目前圖表是上一次原稿分析，請重新執行本地分析。';
+          clearSourceRecovery();
+        }
+      }
+      function localSourceCandidates(units){
+        const notes=new Set([
+          ...collectTeacherPatternNotes(units).flatMap(g=>[...g.items.map(i=>i.id),...g.explanationIds]),
+          ...collectTeacherDiagnosticNotes(units).flatMap(g=>[...g.items.map(i=>i.id),...g.explanationIds]),
+          ...explicitTeachingNotes(units,new Set()).flatMap(n=>n.us.map(u=>u.id))
+        ]);
+        const eligible=u=>!u.teacherMark&&!u.lineError&&!notes.has(u.id)&&
+          !['note','possible'].includes(u.labelKind)&&!noteLead.test(u.text)&&!notePrefix.test(u.text.trim())&&
+          !isSourceDivider(u.text)&&/[\p{Script=Han}]/u.test(stripMarkedPronunciation(u.text))&&
+          (u.labelKind==='speaker'||(!u.label&&/[。！？!?；;][」』”）)]*$/u.test(u.text)));
+        // Preserve contiguous blocks and explicit speaker labels. Never
+        // infer a theme, invent a speaker, or join across teacher notes.
+        const blocks=[];let block=[];
+        function flush(){if(block.length)blocks.push(block);block=[];}
+        for(const u of units){
+          if(!eligible(u)){flush();continue;}
+          const prev=block.at(-1);
+          if(prev&&(u.paragraph!==prev.paragraph||u.id!==prev.id+1||u.line>prev.line+1||u.labelKind!==prev.labelKind))flush();
+          block.push(u);
+        }
+        flush();
+        const candidates=[];
+        for(const b of blocks){
+          const dialogue=b.every(u=>u.labelKind==='speaker');
+          if(dialogue&&new Set(b.map(u=>u.label)).size<2)continue;
+          // Single isolated example isn't a coherent core text.
+          if(!dialogue&&b.length<2)continue;
+          const lines=[];let prev=null;
+          for(const u of b){
+            const t=stripMarkedPronunciation(u.text);
+            if(prev&&prev.line===u.line&&prev.part+1===u.part)lines[lines.length-1]+=t;
+            else lines.push((dialogue?u.label:'')+t);
+            prev=u;
+          }
+          candidates.push({type:'local',index:candidates.length+1,kind:dialogue?'dialogue':'prose',
+            first:b[0].id,last:b.at(-1).id,title:'原稿第 '+(b[0].line+1)+'–'+(b.at(-1).line+1)+' 行（主題待確認）',text:lines.join('\n')});
+        }
+        return candidates;
+      }
+      function makeLocalDraft(request,candidate){
+        const units=request.sourceUnits;
+        // Only the chosen block becomes core. Other source units remain
+        // available as evidence but are never silently grouped into scenes.
+        const excluded=units.filter(u=>u.teacherMark||u.lineError||isSourceDivider(u.text)||u.labelKind==='note'||u.labelKind==='possible'||noteLead.test(u.text)||notePrefix.test(u.text.trim()))
+          .map(u=>({id:u.id,kind:u.teacherMark|| (u.lineError?'error':/^(?:例句|例)\s*[：:]$/u.test(u.label||'')?'example':'note')}));
+        const vocabulary=collectAuditVocab(candidate.text.replace(/^\s*[Ａ-ＺA-Z][：:]/gmu,''),'').filter(r=>r.entries.length&&r.text.length>=2&&r.rank!=null&&r.rank>=3)
+          .sort((a,b)=>b.count-a.count||b.rank-a.rank).slice(0,30).map(r=>r.text);
+        const plan={tbcl_level:null,topic_runs:[[candidate.first,candidate.last,candidate.kind,'教師確認原稿單一主題']],
+          core_run:1,excluded,vocabulary,grammar:[],diagnostics:[],annotations:[]};
+        const result=renderSourcePlan(plan,units,request.emphasisRaw,request.grammarEvidence,request.rawNotes,null,true);
+        result.warnings.unshift('本地草稿：未使用 AI；其他原稿內容尚未確認主題，未自動組成情境對話');
+        return result;
+      }
+      function showIndependentRecovery(raw,emphasis,error='',units=buildSourceUnits(raw)){
+        const candidates=localSourceCandidates(units);
+        pendingSourceReview={rawNotes:raw,emphasisRaw:emphasis,sourceUnits:units,grammarEvidence:localGrammarEvidence(units),candidates,model:'本地分析'};
+        const reuse=lastAudit?.rawMode&&rawAnalysisSnapshot?.rawNotes===raw&&rawAnalysisSnapshot?.emphasisRaw===emphasis;
+        rawAnalysisSnapshot={rawNotes:raw,emphasisRaw:emphasis};
+        if(!reuse)runLocalAudit(raw,'',true);
+        const panel=document.getElementById('sourceRecoveryPanel');
+        const choice=document.getElementById('sourceRecoveryChoice');
+        const status=document.getElementById('sourceRecoveryStatus');
+        panel.hidden=false;choice.replaceChildren();
+        const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='請選擇完整的單一主題';choice.appendChild(placeholder);
+        candidates.forEach((c,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent=c.title;choice.appendChild(option);});
+        document.getElementById('sourceRecoveryLabel').hidden=!candidates.length;
+        choice.hidden=!candidates.length;document.getElementById('btnSourceRecovery').hidden=!candidates.length;
+        status.textContent=(error?'AI 未完成：'+error+'。':'')+'本地三個萃取表與原稿統計已獨立完成；未呼叫 AI。'+(candidates.length?
+          '請確認下方候選只含單一主題；本地不猜主題。若一段含多主題，可在原稿以空行分段後重新分析。':
+          '尚無可安全確認的完整課文候選；原稿萃取仍可使用，未生成空白教材。');
+        updateSourceRecoveryPreview();
+        els.btnRetry.textContent='本地重新分析（免金鑰）';
+        els.btnFocusKey.style.display='none';
+        els.subtabAudit.click();
+        markRawInputChanged();
+      }
+      function startLocalAnalysis(){
+        if(currentAbortController){showToast('請先等待 AI 或停止本次生成。',true);return;}
+        const raw=els.notesInput.value.trim();
+        if(!raw){showToast('請先貼上課堂筆記或文章素材',true);return;}
+        if(!db.ready){showToast('TBCL 三個本地資料庫尚未全部載入，請稍候再分析。',true);return;}
+        showIndependentRecovery(raw,els.emphasisInput.value.trim());
+        els.genTimer.textContent='本地原稿分析完成（未呼叫 AI）';
+        if(currentMarkdown)els.outputStats.textContent='目前講義仍是上一份；萃取表是本次原稿分析。';
+        else els.outputStats.textContent='本地原稿分析完成，尚未生成教材。';
       }
 
       function clearSourceRecovery(){
@@ -4668,24 +4824,7 @@ END OF TERMS AND CONDITIONS
       }
       function showSourceRecovery(err){
         if(!pendingSourceReview)return;
-        const panel=document.getElementById('sourceRecoveryPanel');
-        const choice=document.getElementById('sourceRecoveryChoice');
-        const status=document.getElementById('sourceRecoveryStatus');
-        const candidates=Array.isArray(err.sourceCandidates)?err.sourceCandidates:[];
-        pendingSourceReview.candidates=candidates;
-        panel.hidden=false;
-        choice.replaceChildren();
-        const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='請選擇完整的單一主題';choice.appendChild(placeholder);
-        candidates.forEach((c,i)=>{
-          const option=document.createElement('option');option.value=String(i);option.textContent=(c.type==='group'?'已核對來源｜':'原文段落待確認｜')+c.title;choice.appendChild(option);
-        });
-        document.getElementById('sourceRecoveryLabel').hidden=!candidates.length;
-        choice.hidden=!candidates.length;
-        document.getElementById('btnSourceRecovery').hidden=!candidates.length;
-        status.textContent=candidates.length?'本次 AI 回覆已保留於目前頁面。請檢視候選原文、確認只有單一主題，再本地重核；不需要金鑰，也不再次送出。':'本次 AI 回覆已保留於目前頁面，但沒有可安全採用的核心候選。未生成空白教材，亦未重送 AI。';
-        updateSourceRecoveryPreview();
-        els.btnRetry.textContent='本地重新核對';
-        els.btnFocusKey.style.display='none';
+        showIndependentRecovery(pendingSourceReview.rawNotes,pendingSourceReview.emphasisRaw,String(err?.message||err||''),pendingSourceReview.sourceUnits);
       }
       function finishSourceResult(result,request){
         const cleaned=result.markdown;
@@ -4701,22 +4840,36 @@ END OF TERMS AND CONDITIONS
       }
       function retrySourceLocally(coreChoice=null){
         const request=pendingSourceReview;
-        if(!request)return;
+        if(!request||!coreChoice){startLocalAnalysis();return;}
         if(els.notesInput.value.trim()!==request.rawNotes||els.emphasisInput.value.trim()!==request.emphasisRaw){
-          showToast('原稿或重點已改動，請恢復本次原稿後再本地重核。未呼叫 AI。',true);return;
+          startLocalAnalysis();showToast('原稿已變動，已重新分析，請重新確認核心課文。');return;
         }
+        const candidate=request.candidates.find(c=>c.type===coreChoice.type&&c.index===coreChoice.index);
+        if(!candidate){showToast('請先確認一個來源完整的單一主題。',true);return;}
         try{
-          const result=renderSourcePlan(request.textParts,request.sourceUnits,request.emphasisRaw,request.grammarEvidence,request.rawNotes,coreChoice);
-          finishSourceResult(result,request);
-          els.genTimer.textContent='本地重核完成（未呼叫 AI）';
-          showToast('本地重核完成，請確認教材；未再次消耗 AI 額度。');
+          const result=makeLocalDraft(request,candidate);
+          finishSourceResult(result,{...request,model:'本地分析（免金鑰）'});
+          els.subtabLecture.click();
+          els.genTimer.textContent='本地草稿完成（未呼叫 AI）';
+          els.outputStats.textContent+='｜本地草稿：核心主題由教師確認，其他原稿保留待分類；未呼叫 AI';
+          showToast('本地草稿完成，請確認教材內容；不消耗 AI 額度。');
         }catch(err){
-          showSourceRecovery(err);
-          if(!currentMarkdown)showTeaError('來源核對仍未通過，未重新呼叫 AI。',String(err.message||err));
-          showToast('沒有可安全採用的核心課文，未重新呼叫 AI。',true);
+          showToast('本地草稿未完成：'+String(err.message||err)+'；原稿萃取表仍可查看。',true);
         }
       }
-      async function generateHandout() {
+      async function generateHandout(){
+        if(currentAbortController)return;
+        const raw=els.notesInput.value.trim();
+        if(!raw){showToast('請先貼上課堂筆記或文章素材',true);return;}
+        if(!db.ready){showToast('TBCL 三個本地資料庫尚未全部載入，請稍候再分析。',true);return;}
+        if(!getApiKey()||!getSelectedModel()){ startLocalAnalysis();return; }
+        // Local preflight precedes AI. It never writes Markdown or invokes AI.
+        rawAnalysisSnapshot={rawNotes:raw,emphasisRaw:els.emphasisInput.value.trim()};
+        runLocalAudit(raw,'',true);
+        if(currentMarkdown)els.outputStats.textContent='目前講義仍是上一份；萃取表是本次原稿分析。';
+        await generateAiHandout();
+      }
+      async function generateAiHandout() {
         const key = getApiKey();
         if (!key) {
           setApiPanelExpanded(true);
@@ -4741,6 +4894,7 @@ END OF TERMS AND CONDITIONS
         if (currentAbortController) currentAbortController.abort();
         currentAbortController = new AbortController();
         els.btnGenerate.disabled = true;
+        document.getElementById('btnLocalAnalyze').disabled=true;
         els.btnGenerate.textContent = '生成中...';
         els.btnCancel.style.display = 'inline-flex';
         els.moduleCheckbar.classList.add('hidden');
@@ -4781,32 +4935,32 @@ END OF TERMS AND CONDITIONS
             : '來源編號核對完成；教材語意與語法仍由教師確認。');
         } catch (err) {
           if (err.name === 'AbortError') {
-            els.genTimer.textContent = '已取消生成';
+            els.genTimer.textContent = '已取消 AI 生成；保留本地原稿分析';
+            showIndependentRecovery(rawNotes,emphasisRaw,'AI 已取消',sourceUnits);
             setOutputViewState(currentMarkdown ? 'content' : 'empty');
             showToast('已停止本次生成');
           } else {
             els.genTimer.textContent = '';
-            if(err.sourcePlan){
-              showSourceRecovery(err);
-              updateApiStatus('ready','AI 已回覆；來源待核對');
-            }else clearSourceRecovery();
-            if(err.sourcePlan&&currentMarkdown&&extractAuditText(currentMarkdown,'')){
+            if(err.sourcePlan)updateApiStatus('ready','AI 已回覆；來源待核對');
+            showIndependentRecovery(rawNotes,emphasisRaw,String(err.message||err),sourceUnits);
+            if(currentMarkdown&&extractAuditText(currentMarkdown,'')){
               // The failed response is never rendered or saved; keep the
               // previous handout and its existing audit exactly as they were.
               computeModuleChecklist(currentMarkdown);
               setOutputViewState('content');
-              const warning='本次來源核對未通過，畫面保留上一份教材及萃取表；請在左側本地重核，未自動重送。'+String(err.message||err);
+              const warning='本次 AI 未完成。講義仍是上一份；萃取表已切換為本次原稿分析。請選擇左側核心課文候選。未自動重送。'+String(err.message||err);
               els.outputStats.textContent=warning;
               els.outputStats.title=warning;
-              showToast('本次未完成分類，已保留上一份教材及萃取表。',true);
+              showToast('本次未完成 AI 分類；原稿本地分析已完成，上一份教材保留。',true);
             } else {
-              showTeaError(err.sourcePlan ? '來源核對未通過，未自動重新呼叫 AI。' : '請檢查金鑰、模型或網路連線後再試一次。', `錯誤訊息：${err.message || String(err)}`);
-              showToast('生成時遇到錯誤，請查看右側提示', true);
+              showTeaError('AI 未完成；原稿已獨立分析，請查看本地萃取表或確認左側課文候選。未重新呼叫 AI。', `錯誤訊息：${err.message || String(err)}`);
+              showToast('AI 未完成，已切換至本地原稿分析。', true);
             }
           }
         } finally {
           clearInterval(timerInterval);
           els.btnGenerate.disabled = false;
+          document.getElementById('btnLocalAnalyze').disabled=false;
           els.btnGenerate.textContent = '生成 TBCL 結構化講義';
           els.btnCancel.style.display = 'none';
           currentAbortController = null;
@@ -4868,21 +5022,22 @@ END OF TERMS AND CONDITIONS
       els.btnOpenHistory.addEventListener('click', () => { renderHistoryModal(); openModal('modalHistory'); });
       els.btnClearHistory.addEventListener('click', () => { localStorage.removeItem(STORAGE_KEYS.history); renderHistoryBadge(); renderHistoryModal(); });
 
-      els.notesInput.addEventListener('input', updateCharCount);
+      els.notesInput.addEventListener('input',()=>{updateCharCount();markRawInputChanged();});
+      els.emphasisInput.addEventListener('input',markRawInputChanged);
       els.notesInput.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generateHandout(); } });
       els.btnLoadSample.addEventListener('click', () => {
         els.notesInput.value = SAMPLE_NOTE;
         els.emphasisInput.value = '好幾＋量詞＋名詞、隨時都';
-        updateCharCount();
+        updateCharCount();markRawInputChanged();
         showToast('已載入範例課堂筆記，點擊「生成」即可體驗！');
       });
-      els.btnClearInput.addEventListener('click', () => { els.notesInput.value = ''; els.emphasisInput.value = ''; updateCharCount(); });
+      els.btnClearInput.addEventListener('click', () => { els.notesInput.value = ''; els.emphasisInput.value = ''; updateCharCount();markRawInputChanged(); });
 
       els.fileInput.addEventListener('change', e => {
         const f = e.target.files?.[0];
         if (!f) return;
         const r = new FileReader();
-        r.onload = ev => { els.notesInput.value = String(ev.target?.result || ''); updateCharCount(); showToast(`已匯入「${f.name}」`); };
+        r.onload = ev => { els.notesInput.value = String(ev.target?.result || ''); updateCharCount();markRawInputChanged(); showToast(`已匯入「${f.name}」`); };
         r.readAsText(f, 'UTF-8');
       });
 
@@ -4946,7 +5101,8 @@ END OF TERMS AND CONDITIONS
 
       els.btnGenerate.addEventListener('click', generateHandout);
       els.btnCancel.addEventListener('click', () => currentAbortController?.abort());
-      els.btnRetry.addEventListener('click',()=>pendingSourceReview?retrySourceLocally():generateHandout());
+      els.btnRetry.addEventListener('click',()=>pendingSourceReview?retrySourceLocally():startLocalAnalysis());
+      document.getElementById('btnLocalAnalyze').addEventListener('click',startLocalAnalysis);
       document.getElementById('sourceRecoveryChoice').addEventListener('change',updateSourceRecoveryPreview);
       document.getElementById('btnSourceRecovery').addEventListener('click',()=>{
         const value=document.getElementById('sourceRecoveryChoice').value;
