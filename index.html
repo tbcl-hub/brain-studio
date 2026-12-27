@@ -4072,9 +4072,26 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
       const noteLead = /^(?:\d+\s*[.、．]\s*)?(?:生詞|補充生詞|詞彙|語法|核心語法|語法說明|詞義|說明|教師說明|例句|例|偏誤|錯誤|正確)\s*[：:]/u;
       function trailingTeacherMark(text) {
         const value = String(text).trim();
-        const m = value.match(/^(.*\p{Script=Han}[^\p{Script=Latin}\d０-９]*?)\s*(?:[（(]\s*([xX×ｘＸoO○〇０ｏＯ])\s*[）)]|([xX×ｘＸoO○〇０ｏＯ]))\s*$/u);
+        const m = value.match(/^(.*\p{Script=Han}[^\p{Script=Latin}\d０-９]*?)\s*(?:[（(]\s*([xX×ｘＸoO○〇0０ｏＯ])\s*[）)]|([xX×ｘＸoO○〇0０ｏＯ]))\s*$/u);
         if (!m) return null;
         return { kind:/^[xX×ｘＸ]$/u.test(m[2]||m[3])?'error':'correction', text:m[1].trim() };
+      }
+      function sameLineTeacherPair(text) {
+        const value=String(text).trim(), found=[];
+        // Explicit marks only. A bare 0 within a number is not a correction.
+        const marks=/(?:[（(]\s*[xX×ｘＸoO○〇0０ｏＯ]\s*[）)]|[xX×ｘＸ](?=$|[\s、，,；;／/→⇒\p{Script=Han}])|[oO○〇0０ｏＯ](?=$|[\s、，,；;／/→⇒]))/gu;
+        let cursor=0;
+        for(const hit of value.matchAll(marks)){
+          const end=hit.index+hit[0].length;
+          const part=value.slice(cursor,end).replace(cursor?/^[\s、，,；;／/→⇒]+/u:/^$/u,'');
+          const mark=trailingTeacherMark(part);
+          if(!mark)continue;
+          if(mark.kind!==(found.length%2===0?'error':'correction'))return null;
+          if(mark.kind==='correction'&&mark.text===found.at(-1).text)return null;
+          found.push(mark);
+          cursor=end;
+        }
+        return found.length>=2&&found.length%2===0&&!value.slice(cursor).trim()?found:null;
       }
       function teacherPairs(units) {
         const pairs=[];
@@ -4189,6 +4206,11 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             const next=lines[line+1]?.trim()||'';
             if(labelKind==='possible'&&/^第[一二三四五六七八九十0-9]+(?:個|種|項)?(?:的)?(?:意思|用法|義項)/u.test(next))
               units.push({id:units.length+1,line,paragraph,part:0,label:'',labelKind:'note',lineError:false,teacherHeader:true,text:label});
+            continue;
+          }
+          const inlinePair=sameLineTeacherPair(body);
+          if(inlinePair){
+            inlinePair.forEach((mark,part)=>units.push({id:units.length+1,line,paragraph,part,label,labelKind:'note',lineError:mark.kind==='error',teacherMark:mark.kind,text:mark.text}));
             continue;
           }
           const mark=trailingTeacherMark(body);
