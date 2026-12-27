@@ -1831,7 +1831,8 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         vocabMap: new Map(),
         charMap: new Map(),
         maxWordLen: 1,
-        ready: false
+        ready: false,
+        supplemental: emptySupplementalDb()
       };
 
       const els = {
@@ -2097,6 +2098,92 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         return null;
       }
 
+      // Independent, source-labelled reference tables. These indexes are
+      // intentionally not used for grading, generation or primary word ranks
+      // until the corresponding teaching logic is separately authorized.
+      function emptySupplementalDb(){
+        const table=()=>({source:null,records:[],byWord:new Map()});
+        return {topics:table(),affixes:{...table(),byPattern:new Map()},extended:table(),ready:false};
+      }
+      function referenceKey(value){
+        return String(value??'').normalize('NFKC').trim().replace(/\s+/gu,'');
+      }
+      function referenceVariants(value,homograph=false){
+        return [...new Set(String(value??'').split(/[／/]/u).map(referenceKey)
+          .map(v=>homograph?v.replace(/(?<=\p{Script=Han})[0-9]+$/u,''):v).filter(Boolean))];
+      }
+      function addReference(map,key,record){
+        if(!key)return;
+        const rows=map.get(key)||[];
+        if(!rows.includes(record))rows.push(record);
+        map.set(key,rows);
+      }
+      function parseSupplementalReference(key,data){
+        const expected={
+          topics:{kind:'topic-classification',count:5285,id:'編號',fields:['正體中文詞彙','級別','類別']},
+          affixes:{kind:'affixes',count:73,id:'序號',fields:['類詞綴','等級','說明','相關詞彙']},
+          extended:{kind:'extended-vocab',count:146,id:'序號',fields:['詞語','等級','類型']}
+        }[key];
+        if(!expected||data?.schemaVersion!==1||data.kind!==expected.kind||
+          !data.source?.title||!data.source?.edition||!data.source?.reference||
+          data.source.recordCount!==expected.count||!Array.isArray(data.records)||data.records.length!==expected.count)
+          throw Error('資料版本或筆數不符');
+        const ids=new Set();
+        for(const row of data.records){
+          const id=String(row?.[expected.id]??'');
+          if(!id||ids.has(id)||expected.fields.some(f=>typeof row[f]!=='string'||!row[f].trim()))
+            throw Error('資料欄位或序號不符');
+          ids.add(id);
+        }
+        if(key==='topics'&&new Set(data.records.map(x=>x['類別'])).size!==18)
+          throw Error('情境類別筆數不符');
+        const table={source:data.source,records:data.records,byWord:new Map()};
+        if(key==='affixes')table.byPattern=new Map();
+        for(const row of table.records){
+          if(key==='topics'){
+            for(const word of referenceVariants(row['正體中文詞彙'],true))addReference(table.byWord,word,row);
+          }else if(key==='affixes'){
+            for(const pattern of referenceVariants(row['類詞綴']))addReference(table.byPattern,pattern,row);
+            // Match only examples actually listed in the official appendix.
+            // Never assign the affix's grade to an entire unlisted word.
+            for(const item of row['相關詞彙'].split(/[、，,\n]/u))
+              for(const word of referenceVariants(item))addReference(table.byWord,word,row);
+          }else{
+            for(const word of [...referenceVariants(row['詞語'],true),...referenceVariants(row['參考詞（異形詞）'],true)])
+              addReference(table.byWord,word,row);
+          }
+        }
+        return table;
+      }
+      function lookupSupplementalEvidence(word){
+        const key=referenceKey(word),s=db.supplemental;
+        return {
+          topics:{source:s.topics.source,records:s.topics.byWord.get(key)||[]},
+          affixExamples:{source:s.affixes.source,records:s.affixes.byWord.get(key)||[]},
+          affixPatterns:{source:s.affixes.source,records:s.affixes.byPattern.get(key)||[]},
+          extended:{source:s.extended.source,records:s.extended.byWord.get(key)||[]}
+        };
+      }
+      async function loadSupplementalDatabases(mainStatus){
+        const targets=[
+          ['topics','情境','./tbcl-topic-classification.json'],
+          ['affixes','類詞綴','./tbcl-affixes-2026.json'],
+          ['extended','延伸詞語','./tbcl-extended-vocab-2026.json']
+        ];
+        const next=emptySupplementalDb();
+        const results=await Promise.all(targets.map(async ([key,label,url])=>{
+          try{
+            const res=await fetch(`${url}?v=${Date.now()}`,{cache:'no-store'});
+            if(!res.ok)throw Error('HTTP '+res.status);
+            const parsed=parseSupplementalReference(key,await res.json());
+            next[key]=parsed;return {ok:true,label,report:label+':'+parsed.records.length+'筆'};
+          }catch(err){return {ok:false,label,report:label+':未載入（'+String(err.message||err)+'）'};}
+        }));
+        next.ready=results.every(x=>x.ok);
+        db.supplemental=next;
+        els.dbStatusText.textContent=mainStatus+' | '+results.map(x=>x.report).join(' | ');
+      }
+
       async function loadLocalDatabases() {
         const targets = [
           ['vocab', './tbcl-vocab-2026.json'],
@@ -2165,6 +2252,9 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         db.ready = okCount === 3;
         els.dbStatusText.textContent = `TBCL 本地庫：${parts.join(' | ')}`;
         els.pfDbReady.textContent = db.ready ? '三軌已就緒' : '部分未載入';
+        // Supplementary references load independently; a failure must not
+        // disable the already working primary database or AI workflow.
+        await loadSupplementalDatabases(els.dbStatusText.textContent);
       }
 
       function levelRank(str = '') {
