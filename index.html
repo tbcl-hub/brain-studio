@@ -1597,8 +1597,10 @@
                 <div>AI 初步預估<strong id="levelAiEstimate">—</strong></div>
                 <div>本地詞彙涵蓋參考（95%）<strong id="levelLocalEstimate">—</strong></div>
                 <div>AI 級別的實際詞彙涵蓋率<strong id="levelAiCoverage">—</strong></div>
+                <div>教材建議級別<strong id="levelRecommendation">—</strong></div>
               </div>
               <p id="levelEvidenceSummary" aria-live="polite">完成分析後，顯示本次教材的分級與本地查核證據。</p>
+              <div class="proof-meta"><label for="teacherLevelSelect">教師確認教材級別：</label> <select id="teacherLevelSelect" disabled><option value="">待確認</option><option value="1">第1級</option><option value="2">第2級</option><option value="3">第3級</option><option value="4">第4級</option><option value="5">第5級</option><option value="6">第6級</option><option value="7">第7級</option></select> <button type="button" class="btn" id="btnConfirmLevel">確認級別</button>（本地調整，不呼叫 AI）</div>
               <p>AI 先依教材內容預估級別；本地查核再用 TBCL 詞表計算詞彙涵蓋率。95% 是本工具的教材分析參考值，不是 TBCL 官方教材分級門檻。</p>
             </div>
             <div class="chart-grid-2">
@@ -2468,6 +2470,112 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const fixed=target.match(/^([\p{Script=Han}]+)\+([\p{Script=Han}]+)\/([\p{Script=Han}]+)$/u);
         return !!fixed&&[fixed[1]+fixed[2],fixed[1]+fixed[3]].some(x=>aliases.includes(x));
       }
+      // Reviewed post-analysis construction rules. These are not fed to the
+      // model; the original model selection payload remains unchanged.
+      // Each rule relates to a real official grammar point; no corpus rank
+      // is inferred from a word, an individual character or a generated title.
+      const reviewedGrammar=new Map([
+        ['23',{title:'如果',rx:/如果[^。！？；\n]{1,60}[，,][^。！？；\n]{2,}/u,ex:'表示假設的條件以及條件成立時可能出現的結果。'}],
+        ['28',{title:'但是',rx:/[^。！？；\n]{2,}[，,]但是[^。！？；\n]{2,}/u,ex:'連接前後兩個有轉折關係的分句。'}],
+        ['50',{title:'為什麼',rx:/為什麼[\p{Script=Han}]{2,}[^。！？；\n]*[？?]$/u,ex:'詢問事情的原因或理由。'}],
+        ['77',{title:'因為...，所以...',rx:/因為[^。！？；\n]{2,60}[，,]?所以[\p{Script=Han}]{2,}/u,ex:'前句提出原因，後句表示由此產生的結果。'}],
+        ['124',{title:'不但...而且...',rx:/不但[^。！？；\n]{2,60}[，,]?而且[\p{Script=Han}]{2,}/u,ex:'在第一項情況之外，再補充更進一步的情況。'}],
+        ['125',{title:'不但...還/也...',rx:/不但[^。！？；\n]{2,60}[，,]?(?:還|也)[\p{Script=Han}]{2,}/u,ex:'除了前句所述情況，還有另一項情況。'}],
+        ['126',{title:'而且',rx:/[^。！？；\n]{2,}[，,]而且[\p{Script=Han}]{2,}/u,ex:'連接前後分句，補充另一項情況或進一步的說明。'}],
+        ['129',{title:'越來越...',rx:/越來越(?:多|少|大|小|高|低|快|慢|好|差|難|容易|嚴重|冷|熱|貴|便宜|長|短|近|遠|清楚|熟悉|複雜|簡單|重要|喜歡|了解|習慣|擔心|會|不好|不容易)/u,ex:'表示某種程度隨著時間逐漸變化，可以增加也可以減少。'}],
+        ['130',{title:'本來',rx:/(?<!資)本來(?:不|沒|就|是|有|想|要|以為|打算|應該|可以|很|都|只|已|原|認為|喜歡|住|在|準備|計畫|覺得|希望|決定)[\p{Script=Han}]*/u,ex:'表示原先的情況、想法或計畫，常與後來發生的情況形成對照。'}],
+        ['132',{title:'一邊...一邊...',rx:/(?<![的另這那哪每各])一邊(?:工作|吃|喝|看|聽|讀|寫|走|騎|開|說|唱|跳|玩|洗|做|煮|聊|學|跑|等|整理|打|刷|想)[^。！？；\n]{0,60}?(?<![的另這那哪每各])一邊(?:工作|吃|喝|看|聽|讀|寫|走|騎|開|說|唱|跳|玩|洗|做|煮|聊|學|跑|等|整理|打|刷|想)[\p{Script=Han}]*/u,ex:'表示同一主體同時進行兩項活動。'}],
+        ['172',{title:'要...，才...',rx:/(?:要|必須|得先|需要|先)[^。！？；\n]{2,60}[，,]才(?:能|可以|會|是|有|得以)[\p{Script=Han}]+/u,ex:'前項是必要條件，符合這個條件，後項才成立。'}],
+        ['177',{title:'只要...就...',rx:/只要[^。！？；\n]{2,60}[，,]?就[\p{Script=Han}]{2,}/u,ex:'表示前項條件成立，便可以達成後項結果。'}],
+        ['178',{title:'只有...才...',rx:/只有[^。！？；\n]{2,60}[，,]?才[\p{Script=Han}]{2,}/u,ex:'限定必須具備前項條件，後項才可能成立。'}],
+        ['251',{title:'跟...比起來',rx:/(?:跟|和)[^。！？；\n]{2,50}比起來[，,][\p{Script=Han}]{2,}/u,ex:'將某一事物或情況與另一事物作比較。'}],
+        ['253',{title:'不如',rx:/[\p{Script=Han}]{2,}不如[\p{Script=Han}]{2,}/u,ex:'表示前者在某一方面比不上後者，或後者較理想。'}],
+        ['260',{title:'不論/無論...都...',rx:/(?:不論|無論)[^。！？；\n]{2,60}[，,]?(?:都|也)[\p{Script=Han}]{2,}/u,ex:'表示條件如何變化，結果仍然相同。'}],
+        ['324',{title:'既然...就...',rx:/既然[^。！？；\n]{2,60}[，,]?就[\p{Script=Han}]{2,}/u,ex:'以已知或已成立的情況為前提，推出後項結果或建議。'}],
+        ['328',{title:'即使...也...',rx:/即使[^。！？；\n]{2,60}[，,]?(?:也|仍然)[\p{Script=Han}]{2,}/u,ex:'假設某情況成立，後項結果仍不受影響。'}],
+        ['332',{title:'除非...否則...',rx:/除非[^。！？；\n]{2,60}[，,]?否則[\p{Script=Han}]{2,}/u,ex:'指出例外條件，條件不成立時便出現後項結果。'}],
+        ['336',{title:'寧願...也（不）要...',rx:/寧願[^。！？；\n]{2,60}[，,]?也(?:不)?要[\p{Script=Han}]{2,}/u,ex:'在兩種選擇中，表達即使付出代價也願意選擇前者的態度。'}],
+        ['337',{title:'寧可...也（不）要...',rx:/寧可[^。！？；\n]{2,60}[，,]?也(?:不)?要[\p{Script=Han}]{2,}/u,ex:'表示兩項選擇中，較願意接受其中一項。'}],
+        ['358',{title:'一方面...，一方面/另一方面...',rx:/一方面[^。！？；\n]{2,60}[，,]?(?:另一方面|一方面)[\p{Script=Han}]{2,}/u,ex:'從兩個不同的方面說明同一件事情。'}],
+        ['374',{title:'不見得',rx:/不見得(?:會|能|是|有|要|好|對|比|更|一定|可以|需要|適合|無法|容易|正確|很)[\p{Script=Han}]*/u,ex:'表示不一定如此，對某個判斷保留可能性。'}],
+        ['375',{title:'並＋不/沒',rx:/並(?:不|沒)(?:是|有|會|能|想|知道|認為|同意|影響|需要|容易|好|難|表示|代表|喜歡|覺得|一定|意味|接受|支持|否定|了解|相信|適合)[\p{Script=Han}]*/u,ex:'加強否定，常用來反駁先前的看法或預期。'}],
+        ['401',{title:'以...為...',rx:/以[\p{Script=Han}]{2,30}為(?:目標|目的|原則|基礎|標準|依據|對象|中心|重點|主題|核心|方向|條件|理由|前提)/u,ex:'把前述事物當作後項所指出的目的、標準或基礎。'}],
+        ['403',{title:'視...而定',rx:/視[^。！？；\n]{2,45}而定/u,ex:'表示結果或決定取決於前述情況。'}],
+        ['409',{title:'之所以...，是因為...',rx:/之所以[^。！？；\n]{2,60}[，,]?是因為[\p{Script=Han}]{2,}/u,ex:'先提出結果，再說明形成這個結果的原因。'}],
+        ['415',{title:'不至於',rx:/不至於(?:會|要|太|讓|造成|變成|影響|發生|失去|下|出現|需要|無法|這麼|那麼|完全)[\p{Script=Han}]*/u,ex:'表示某情況不會發展到所述程度或結果。'}],
+        ['421',{title:'一來...二來...',rx:/一來[^。！？；\n]{2,60}[，,]?二來[\p{Script=Han}]{2,}/u,ex:'依序列舉兩個原因或考量。'}],
+        ['422',{title:'既...，也...',rx:/(?<![已隨])既(?:可以|能|有|是|要|不|很|會|能夠)[^。！？；\n]{1,60}[，,]?也[\p{Script=Han}]{2,}/u,ex:'並列兩項同時成立的性質或情況。'}],
+        ['431',{title:'要不是...',rx:/要不是[^。！？；\n]{2,60}[，,](?:就|可能|恐怕|早就|也許|一定|我|他|她|我們)[\p{Script=Han}]{2,}/u,ex:'反事實假設：若沒有前述條件，結果可能不同。'}],
+        ['433',{title:'一旦...就...',rx:/一旦[^。！？；\n]{2,60}[，,]?就[\p{Script=Han}]{2,}/u,ex:'表示某種情況一經發生，便會引發後項結果。'}],
+        ['434',{title:'沒有...就沒有...',rx:/沒有[^。！？；\n]{2,60}[，,]?就沒有[\p{Script=Han}]{2,}/u,ex:'表示後項結果的成立依賴前項條件。'}],
+        ['435',{title:'儘管...，還是/但是...',rx:/儘管[^。！？；\n]{2,60}[，,]?(?:還是|仍然|但是)[\p{Script=Han}]{2,}/u,ex:'承認前項情況，但強調後項結果仍然成立。'}],
+        ['445',{title:'動不動就',rx:/動不動就[\p{Script=Han}]{1,}/u,ex:'表示某種行為很容易發生或反覆發生，常帶有說話者的評價。'}],
+        ['446',{title:'明明',rx:/明明[^。！？；\n]{2,60}[，,](?:卻|可是|但是|還|怎麼|為什麼|竟然)[\p{Script=Han}]{2,}/u,ex:'強調明確的事實，並常與後項不符合預期的情況形成對照。'}],
+        ['449',{title:'無論如何',rx:/無論如何[，,]?(?:都|也|我|你|他|她|我們|必須|一定|不能|要)[\p{Script=Han}]*/u,ex:'表示不論情況如何，仍堅持某項行動或結果。'}],
+        ['457',{title:'換句話說',rx:/換句話說[，,][\p{Script=Han}]{2,}/u,ex:'用另一種方式表達前面相同或相近的意思。'}],
+        ['468',{title:'所謂...就是...',rx:/所謂[^。！？；\n]{1,45}(?:是指|就是)[\p{Script=Han}]{2,}/u,ex:'提出一個概念，接著解釋它所指的內容。'}],
+        ['470',{title:'對（於）...而言',rx:/對(?:於)?[^。！？；\n]{2,40}而言[，,][\p{Script=Han}]{2,}/u,ex:'指出判斷或看法所依據的特定對象或立場。'}],
+        ['474',{title:'以...為主',rx:/以[\p{Script=Han}]{2,30}為主/u,ex:'表示前述對象是主要的內容或成分。'}],
+        ['482',{title:'非但...還...',rx:/非但[^。！？；\n]{2,60}[，,]?還[\p{Script=Han}]{2,}/u,ex:'表示除了前項情況以外，還有更進一步的情況。'}],
+        ['488',{title:'以...為例',rx:/以[\p{Script=Han}]{2,30}為例/u,ex:'選擇一個具體事例來說明一般的觀點。'}],
+        ['491',{title:'不是...而是...',rx:/不是[^。！？；\n]{2,60}[，,]?而是[\p{Script=Han}]{2,}/u,ex:'否定前一項說法，再提出真正成立的情況。'}],
+        ['492',{title:'不但不/沒...反而...',rx:/(?:不但)?(?:不|沒)[^。！？；\n]{2,60}[，,]?反而[\p{Script=Han}]{2,}/u,ex:'實際結果與原先的預期相反。'}],
+      ]);
+      function verifiedGrammarEvidence(rule,sentence){
+        const t=matchText(stripMarkedPronunciation(sentence));
+        if(rule.exactExamples.some(e=>matchText(e)===t.replace(/[。！？；!?;]+$/u,'')))return '官方例句相符';
+        const spec=reviewedGrammar.get(String(rule.seq));
+        if(spec?.rx.test(t))return '原句結構核對';
+        return '';
+      }
+      function reviewedRuleForPattern(pattern){
+        const norm=v=>String(v).normalize('NFKC').replace(/[\s()（）,，＋+]/gu,'').replace(/[.…．⋯]+/gu,'...');
+        const p=norm(pattern),rules=db.grammarRules||[];
+        // Match exact official notation or the instructional title for a
+        // reviewed construction. No general substring-to-ID inference.
+        const aliases=rules.filter(r=>p===norm(r.name)||p===norm(reviewedGrammar.get(r.seq)?.title||'')||
+          (r.seq==='375'&&['並不','並沒'].includes(p))||
+          (r.seq==='172'&&['要...才...','才2'].includes(p))||
+          (r.seq==='358'&&p==='一方面...一方面...'));
+        return aliases.length===1?aliases[0]:null;
+      }
+      function localReviewedHits(units){
+        const results=[];
+        for(const rule of db.grammarRules||[]){
+          const spec=reviewedGrammar.get(rule.seq);
+          if(!spec)continue;
+          const evidence=[];
+          for(const u of units){
+            if(u.teacherMark||u.lineError||(!/^(?:例句|例)\s*[：:]$/u.test(u.label||'')&&(u.labelKind==='note'||u.labelKind==='possible'||noteLead.test(u.text))))continue;
+            const sentence=stripMarkedPronunciation(u.text);
+            const type=verifiedGrammarEvidence(rule,sentence);
+            if(type)evidence.push({id:u.id,type,sentence,matched:rule.name});
+          }
+          if(evidence.length)results.push({...rule,teaching:spec,evidence,count:evidence.length});
+        }
+        return results;
+      }
+      // An independently reviewed contrast must be a real source sentence
+      // and an unambiguous, narrowly defined error. Never mark deletion of
+      // optional connectors or synonymous wording as wrong.
+      function reviewedDiagnostic(rule,right){
+        const spec=reviewedGrammar.get(String(rule?.seq||''));
+        if(!spec||!spec.rx.test(matchText(right)))return null;
+        let wrong='',explanation='';
+        if(rule.seq==='130'&&/本來不[\p{Script=Han}]{1,}/u.test(right)){
+          wrong=right.replace(/本來不(?=[\p{Script=Han}])/u,'不本來');
+          explanation='「本來」表示原先的情況，時間副詞應放在否定詞「不」之前。';
+        }else if(rule.seq==='129'&&/越來越(?:大|小|高|低|長|短|快|慢|冷|熱|貴|嚴重)(?=[，。！？；]|$)/u.test(right)){
+          wrong=right.replace(/越來越(大|小|高|低|長|短|快|慢|冷|熱|貴|嚴重)(?=[，。！？；]|$)/u,'$1越來越');
+          explanation='「越來越」放在表示程度變化的形容詞或狀態動詞之前。';
+        }else if(rule.seq==='375'&&/並不(?:是|認為|同意|影響|需要|代表|喜歡|覺得|接受|支持|相信|適合)/u.test(right)){
+          wrong=right.replace(/並不(?=是|認為|同意|影響|需要|代表|喜歡|覺得|接受|支持|相信|適合)/u,'不並');
+          explanation='「並」用來加強否定，應置於「不」之前，不能倒置。';
+        }
+        if(!wrong||wrong===right)return null;
+        return {wrong,right,explanation,topic:spec.title+'的詞序'};
+      }
+
       function localGrammarDisplayRows(raw,markdown,proof,bodyHits){
         const rules=db.grammarRules||[], bySeq=new Map(rules.map(r=>[r.seq,r]));
         const rows=Array.isArray(proof?.rows)?proof.rows:[];
@@ -2484,9 +2592,17 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           }
           return {pattern:g.pattern,refs,evidence,noteIds:g.noteIds||[],missingPatterns:g.missingPatterns||[],officialExamples:g.officialExamples||[]};
         });
+        const units=buildSourceUnits(raw);
+        for(const g of selected){
+          for(const ref of g.refs){
+            const rule=bySeq.get(String(ref.seq));
+            const types=g.evidence.map(e=>rule?verifiedGrammarEvidence(rule,e.text):'').filter(Boolean);
+            if(types.length){ref.status=types.includes('官方例句相符')?'官方例句相符':'原句結構核對';}
+            else if(!/官方例句補充/u.test(ref.status||''))ref.status='句型／字面候選（語法功能待核）';
+          }
+        }
         const used=new Set(selected.flatMap(g=>g.refs.map(r=>String(r.seq))));
         const others=new Map();
-        const units=buildSourceUnits(raw);
         const sourceUnits=new Map(units.map(u=>[u.id,u]));
         for(const h of localGrammarEvidence(units)){
           const rule=bySeq.get(String(h.seq));if(!rule||used.has(rule.seq))continue;
@@ -2503,14 +2619,17 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           }
           if(hits.length&&!others.has(rule.seq))others.set(rule.seq,{...rule,count:hits.length,evidence:hits.slice(0,3)});
         }
+        for(const hit of localReviewedHits(units)){
+          if(used.has(hit.seq))continue;
+          others.set(hit.seq,{...hit,evidence:hit.evidence.slice(0,3)});
+        }
         // Older records lacking source proof show existing body hits only if
         // the source itself cannot be reconstructed; never claim adoption.
         if(!units.length)for(const h of bodyHits)if(!used.has(h.seq))others.set(h.seq,h);
-        return {selected,others:[...others.values()]};
+        return {selected,others:[...others.values()],pending:proof?.pendingGrammar||[]};
       }
 
-      function runLocalAudit(rawText, markdown) {
-        const auditText = extractAuditText(markdown, rawText);
+      function collectAuditVocab(auditText,markdown){
         const vocabCounts = new Map();
         for (const token of auditNamedSpans(auditText,markdown)) {
           const key = token.text;
@@ -2524,8 +2643,13 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           prev.count++;
           vocabCounts.set(key, prev);
         }
-        const vocabRows = [...vocabCounts.values()].sort((a, b) => (b.out - a.out) ||
+        return [...vocabCounts.values()].sort((a, b) => (b.out - a.out) ||
           ((a.rank != null) - (b.rank != null)) || (b.count - a.count));
+      }
+
+      function runLocalAudit(rawText, markdown) {
+        const auditText = extractAuditText(markdown, rawText);
+        const vocabRows = collectAuditVocab(auditText,markdown);
 
         const charCounts = new Map();
         for (const ch of [...auditText].filter(c => auditHan.test(c))) {
@@ -2584,8 +2708,8 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         els.kpiGrammarHit.textContent = `正文語法候選 ${grammarHits.length} 項（待核對）；原稿其他候選 ${lastAudit.grammarDisplay.others.length} 項`;
 
         drawBar(lastAudit.buckets);
-        drawLevelEvidence(vocabRows,targetLevel,wdi,ttr);
-        drawCdf(vocabRows, targetLevel);
+        drawLevelEvidence(vocabRows,targetLevel,wdi,ttr,currentSourceProof);
+        drawCdf(vocabRows, currentSourceProof?.levelDecision?currentSourceProof.levelDecision.ai:targetLevel);
         drawScatter(reg);
         renderTrackTable();
         els.syncBadge.textContent = '已同步最新講義';
@@ -2613,15 +2737,35 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const chosen=total&&targetLevel!=null?cumulative.find(p=>p.level===targetLevel):null;
         return {total,all:vocabRows.length,unrated:vocabRows.length-total,counts,cumulative,local,chosen,targetLevel};
       }
-      function drawLevelEvidence(vocabRows,targetLevel,wdi,ttr){
-        const e=summarizeLevelEvidence(vocabRows,targetLevel);
+      function recommendLevel(vocabRows,aiLevel){
+        const ai=Number.isInteger(aiLevel)&&aiLevel>=1&&aiLevel<=7?aiLevel:null;
+        const evidence=summarizeLevelEvidence(vocabRows,ai);
+        const reference=evidence.local?.level??null;
+        return {ai,reference,recommended:ai==null?reference:reference==null?ai:Math.max(ai,reference),rated:evidence.total,all:evidence.all};
+      }
+      function gradeHeader(level){
+        const band=level<=3?'基礎級 (Basic)':level<=5?'進階級 (Advanced)':'精熟級 (Proficient)';
+        return level?'TBCL 第 '+level+' 級 / '+band:'TBCL 等級待確認';
+      }
+      function drawLevelEvidence(vocabRows,targetLevel,wdi,ttr,proof=null){
+        const ai=proof?.levelDecision?.ai??(proof?.levelDecision?null:targetLevel);
+        const e=summarizeLevelEvidence(vocabRows,ai);
         const pct=p=>p==null?'—':p.toFixed(1)+'%';
         const set=(id,value)=>{document.getElementById(id).textContent=value;};
-        set('levelAiEstimate',targetLevel==null?'待確認':('TBCL 第'+targetLevel+'級'));
+        set('levelAiEstimate',ai==null?'待確認':('TBCL 第'+ai+'級'));
         set('levelLocalEstimate',e.local?'第'+e.local.level+'級｜'+e.local.count+'/'+e.total+'（'+pct(e.local.rate)+'）':'資料不足');
         set('levelAiCoverage',e.chosen?e.chosen.count+'/'+e.total+'（'+pct(e.chosen.rate)+'）':'資料不足');
-        const compare=!e.local||targetLevel==null?'目前無法比較兩者。':e.local.level===targetLevel?'本地詞彙涵蓋參考與 AI 預估一致。':'本地詞彙涵蓋參考為第'+e.local.level+'級，與 AI 第'+targetLevel+'級不同；請教師查閱詞語、語法及教學目標，不自動改級。';
-        set('levelEvidenceSummary','本次可定級 '+e.total+'／'+e.all+' 種詞語／片段；另 '+e.unrated+' 種尚無確定級別，不計入95%分母。'+compare);
+        const decision=proof?.levelDecision;
+        const compare=!e.local||ai==null?'目前無法完整比較兩者。':e.local.level===ai?'本地詞彙涵蓋參考與 AI 預估一致。':'本地詞彙涵蓋參考為第'+e.local.level+'級，與 AI 第'+ai+'級不同。';
+        const adopted=(proof?.grammar||[]).flatMap(g=>g.refs||[]).filter(r=>r.status==='原句結構核對' || r.status==='官方例句相符');
+        const unique=[...new Map(adopted.map(r=>[r.seq,r])).values()];
+        const above=unique.filter(r=>targetLevel!=null&&levelRank(r.level)>targetLevel);
+        const grammarText=unique.length?'已採用並完成原句結構／官方例句核對的語法 '+unique.length+' 項'+(above.length?'；較建議級別高：'+above.map(r=>r.pattern+'（'+r.level+'）').join('、')+'，請查核教學需求。':'。'):'目前未有已核對的官方語法級別；不可用候選數量判定難度。';
+        const levelText=decision?' 教材建議：'+(targetLevel?'第'+targetLevel+'級':'待確認')+'。'+(decision.teacherLevel?'教師已選定級別。':'依 AI 初估及95%詞彙參考取較高者，不因高頻初級詞彙降級；語法證據與未定級項目供教師確認。'):'';
+        set('levelRecommendation',targetLevel==null?'待確認':'第'+targetLevel+'級'+(decision?.teacherLevel?'（教師選定）':'（建議）'));
+        const selector=document.getElementById('teacherLevelSelect');
+        selector.disabled=!decision;selector.value=targetLevel==null?'':String(targetLevel);
+        set('levelEvidenceSummary','本次可定級 '+e.total+'／'+e.all+' 種詞語／片段；另 '+e.unrated+' 種尚無確定級別，不計入95%分母。'+compare+levelText+' '+grammarText);
         const basic=e.counts.slice(0,3).reduce((a,b)=>a+b,0),middle=e.counts[3]+e.counts[4],high=e.counts[5]+e.counts[6];
         const unrated=vocabRows.filter(r=>r.rank==null);
         const unlisted=unrated.filter(r=>r.out).length,multi=unrated.length-unlisted;
@@ -2634,6 +2778,25 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           '。第一個達95%參考線的級別是 L'+e.local.level+'。'+compare+
           (e.chosen?' 以 AI 預估級別為課程目標時，尚有 '+(e.total-e.chosen.count)+' 種可定級詞語高於此級，教師可針對這些詞提供語境、例句或課前預習。':' 請先確認教材目標級別。')+
           '另 '+e.unrated+' 種未定級不在分母內。':'沒有可定級詞語，無法計算本地累積涵蓋率或參考級別。');
+      }
+
+      function confirmTeacherLevel(){
+        const proof=currentSourceProof;if(!proof?.levelDecision||!currentMarkdown)return;
+        const n=Number(document.getElementById('teacherLevelSelect').value);
+        if(!Number.isInteger(n)||n<1||n>7)return;
+        const before=currentMarkdown;
+        const raw=els.notesInput.value.trim();
+        const h=loadHistory();
+        const matches=h.filter(x=>x.sourceProof?.levelDecision&&x.markdown===before&&x.rawNote===raw);
+        if(!matches.length&&h.some(x=>x.sourceProof?.levelDecision&&x.markdown===before)){
+          showToast('原稿已變動，請先載入原講義後再確認級別。',true);return;
+        }
+        const md=before.replace(/^TBCL[^\n]*/u,gradeHeader(n));
+        proof.levelDecision.teacherLevel=n;
+        displayOutput(md,proof);
+        runLocalAudit(els.notesInput.value.trim(),md);
+        // Persist only the selected grade on the existing displayed history entry.
+        if(matches.length===1){const current=matches[0];current.markdown=md;current.title=gradeHeader(n);current.sourceProof=proof;try{localStorage.setItem(STORAGE_KEYS.history,JSON.stringify(h));}catch{}renderHistoryBadge();}
       }
 
       function drawCdf(vocabRows, targetLevel) {
@@ -2778,11 +2941,11 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             (r.entry ? fmt(r.entry.writtenFreq) + ' / ' + fmt(r.entry.spokenFreq) : '—') +
             '</td><td>' + r.count + '</td></tr>').join('') || empty(4, '尚無漢字可供比對。');
         } else {
-          els.auditThead.innerHTML = '<tr><th>官方語法點／序號</th><th>等級</th><th>文本命中證據（候選）</th><th>官方例句</th></tr>';
+          els.auditThead.innerHTML = '<tr><th>官方語法點／序號</th><th>等級</th><th>文本命中證據／查核狀態</th><th>官方例句</th></tr>';
           const rules = db.grammarRules || [];
           const generalized = rules.filter(g => g.pattern || g.literal).length;
           const exactOnly = rules.filter(g => !g.pattern && !g.literal && g.exactExamples.length).length;
-          const note = '資料庫 '+rules.length+' 筆；原有通用比對 '+generalized+' 筆，另 '+exactOnly+' 筆僅比對官方例句。已採用核心語法與原稿其他候選分列，補查結果仍需教師審閱；無官方對應時不填級別。';
+          const note = '資料庫 '+rules.length+' 筆；原有通用比對 '+generalized+' 筆，另 '+exactOnly+' 筆僅比對官方例句。已採用核心語法與其他原稿證據分列；「原句結構核對」表示符合已檢查的句型規則，其他語法功能仍待教師審閱；無官方對應時不填級別。';
           const display=lastAudit.grammarDisplay||{selected:[],others:[]};
           const section=(label)=>'<tr><td colspan="4"><b>'+fmt(label)+'</b></td></tr>';
           const chosen=display.selected.map(g=>{
@@ -2794,9 +2957,11 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           }).join('');
           const other=display.others.map(g=>'<tr><td>#'+fmt(g.seq)+' '+fmt(g.name)+'</td><td>'+fmt(g.band)+' '+fmt(g.level)+'</td><td>'+
             g.evidence.map(e=>'<b>'+fmt(e.type)+'：</b>'+(e.id?'#'+fmt(e.id)+'｜':'')+fmt(e.sentence)+'<br><small>命中：'+fmt(e.matched)+'</small>').join('<br><br>')+
-            '<br><small>候選命中 '+g.count+' 筆</small></td><td>'+fmt(g.example)+'</td></tr>').join('');
+            '<br><small>原稿命中 '+g.count+' 筆</small></td><td>'+fmt(g.example)+'</td></tr>').join('');
+          const pending=(display.pending||[]).map(g=>'<tr><td>'+fmt(g.pattern)+'</td><td>待確認</td><td>'+fmt(g.reason)+'<br>'+fmt(g.noteIds.map(id=>'#'+id).join('、'))+'</td><td>—</td></tr>').join('');
           els.auditTbody.innerHTML=empty(4,note)+section('已納入核心語法')+(chosen||empty(4,'目前教材沒有可追溯的核心語法紀錄。'))+
-            section('原稿中的其他 TBCL 語法候選（未納入核心語法）')+(other||empty(4,'沒有其他可核對的候選。'));
+            (pending?section('教師指定語法・待補完整例句')+pending:'')+
+            section('原稿中的其他 TBCL 語法證據（未納入核心語法；區分結構核對與待確認候選）')+(other||empty(4,'沒有其他可核對的候選。'));
         }
       }
 
@@ -3119,7 +3284,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         if (currentSection) sections.push(currentSection);
 
         let html = tbclHeader
-          ? `<div class="tbcl-banner"><div><span class="tbcl-label">臺灣華語文能力基準分級</span><div class="tbcl-value">${escapeHtml(tbclHeader)}</div></div><span style="font-size:0.78em;color:#f3dcab;border:1px solid rgba(243,220,171,0.5);padding:3px 10px;border-radius:999px;">華語學起來｜轉化筆記與教材生成</span></div>`
+          ? `<div class="tbcl-banner"><div><span class="tbcl-label">教材級別（智慧雙腦建議／教師確認）</span><div class="tbcl-value">${escapeHtml(tbclHeader)}</div></div><span style="font-size:0.78em;color:#f3dcab;border:1px solid rgba(243,220,171,0.5);padding:3px 10px;border-radius:999px;">華語學起來｜轉化筆記與教材生成</span></div>`
           : '';
         sections.forEach(sec => {
           const secType = classifySection(sec.title);
@@ -3952,7 +4117,7 @@ END OF TERMS AND CONDITIONS
         };
         core.units.forEach(u=>recordUse(u.id,'核心課文','原句'));
         verifiedDialogues.forEach(g=>g.units.forEach(u=>recordUse(u.id,'情境對話','原句')));
-        const grammarProof=[];
+        const grammarProof=[],pendingGrammar=[],teacherRequestedPatterns=new Set();
         const missing = units.filter(u => !used.has(u.id) && !excluded.has(u.id)).length;
         if(missing) warnings.push(missing+' 個來源單元未通過分類核對');
         // Preserve vocabulary semantics while comparing Han-internal spaces only.
@@ -3993,6 +4158,9 @@ END OF TERMS AND CONDITIONS
         }
         for(const [v,count] of recurrent)if(count>=2&&rawJoined.includes(v))vocabSet.add(v);
         const vocabulary=[...vocabSet].join(', ');
+        const bodyMarkdown=['### 1. 核心課文',coreText,'### 2. 核心詞彙',vocabulary,'### 3. 情境對話',dialogue].join('\n');
+        const levelDecision=recommendLevel(collectAuditVocab(extractAuditText(bodyMarkdown,''),bodyMarkdown),Number(plan.tbcl_level));
+        const targetGrade=levelDecision.recommended;
         for(const u of byId.values()){
           const haystack=compactHan((u.label||'')+u.cleaned);
           proofRows.get(u.id).vocabularyMatches=[...vocabSet].filter(v=>haystack.includes(v));
@@ -4024,29 +4192,38 @@ END OF TERMS AND CONDITIONS
             n.us.forEach(u=>alreadyLexical.add(u.id));
           }
         }
-        // Standalone explicit word definitions are kept as neutral lexical
-        // explanations rather than invented grammar errors or lost definitions.
-        for(const n of lexicalDefinitions){
-          if(n.us.some(u=>alreadyLexical.has(u.id)))continue;
-          // Existing formula teaching (e.g. an explicit equivalence) has its
-          // own place in core grammar; do not move it unless it is lexical.
-          if(n.delimiter.match(/[=＝]/u)&&collectTeacherPatternNotes(units).some(g=>g.items.some(x=>n.us.some(u=>u.id===x.id))))continue;
-          extraLexicalNotes.push({kind:'詞義說明',items:n.us.map((u,i)=>({id:u.id,text:stripMarkedPronunciation((i===0&&u.label?u.label:'')+u.text)})),anchors:[n.head],explanationIds:[],lexical:true});
-          n.us.forEach(u=>alreadyLexical.add(u.id));
-        }
-        const baseDiagnosticNotes=collectTeacherDiagnosticNotes(units).map(g=>g.kind==='詞語搭配'&&g.anchors.length>=2?{...g,lexical:true}:g);
+        // A definition of one lexical term alone is not a contrast.
+        // Preserve its vocabulary and raw source, but do not put it in diagnostics
+        // or turn it into a grammatical construction.
+        const singletonLexical=lexicalDefinitions.filter(n=>!n.us.some(u=>alreadyLexical.has(u.id))&&
+          !(n.delimiter.match(/[=＝]/u)&&collectTeacherPatternNotes(units).some(g=>g.items.some(x=>n.us.some(u=>u.id===x.id)))));
+        const baseDiagnosticNotes=collectTeacherDiagnosticNotes(units)
+          .filter(g=>{
+            const explicit=g.items.some(x=>/^(?:辨析|語法辨析|詞彙對比|詞義辨析|搭配辨析|用法對比)[：:]$/u.test(byId.get(x.id)?.label||''));
+            if(explicit)return g.anchors.length>=2||g.items.length>=2;
+            if(g.kind==='句型結構')return false;
+            if(g.kind==='詞語搭配'){
+              const [a,b]=g.anchors;
+              const sameObject=g.items.length>=2&&g.items.map(i=>i.text.split(/[＋+]/u).at(-1)).every((x,_,arr)=>x===arr[0]);
+              return g.anchors.length>=2&&a&&b&&([...a].some(ch=>b.includes(ch))||sameObject);
+            }
+            return g.anchors.length>=2;
+          })
+          .map(g=>g.kind==='詞語搭配'&&g.anchors.length>=2?{...g,lexical:true}:g);
         const lexicalDiagnosticNotes=[...baseDiagnosticNotes.filter(g=>g.lexical),...extraLexicalNotes];
-        const extraLexicalIds=new Set(lexicalDiagnosticNotes.flatMap(g=>g.items.map(x=>x.id)));
-        const extraLexicalTerms=new Set(lexicalDiagnosticNotes.flatMap(g=>g.anchors));
-        const explicitTeacherNotes=collectTeacherPatternNotes(units).map(g=>({...g,items:g.items.filter(x=>!extraLexicalIds.has(x.id))})).filter(g=>g.items.length);
+        const extraLexicalIds=new Set([...lexicalDiagnosticNotes.flatMap(g=>g.items.map(x=>x.id)),...singletonLexical.flatMap(n=>n.us.map(u=>u.id))]);
+        const extraLexicalTerms=new Set([...lexicalDiagnosticNotes.flatMap(g=>g.anchors),...singletonLexical.map(n=>n.head)]);
+        const explicitTeacherNotes=collectTeacherPatternNotes(units).map(g=>({...g,items:g.items.filter(x=>!extraLexicalIds.has(x.id))})).filter(g=>g.items.length).flatMap(g=>g.items.length>1&&!g.explanationIds.length?g.items.map(item=>({...g,items:[item]})):[g]);
         const explicitTeacherIds=new Set([...explicitTeacherNotes.flatMap(g=>[...g.items.map(x=>x.id),...g.explanationIds]),...teachingNotes.filter(n=>n.kind!=='list').flatMap(n=>n.us.map(u=>u.id))]);
         const noteText = ids => sortedUnique(ids) && ids.length ? ids.map(id => {
           const u = byId.get(id);
           return (u.label && u.labelKind === 'possible' ? u.label : '') + u.cleaned;
         }).join('\n') : '';
         const goodNoteIds = ids => Array.isArray(ids) && ids.every(id => validId(id) && ['grammar','note','vocab'].includes(excluded.get(id)));
-        const clearExample = u => u && !explicitTeacherIds.has(u.id) && !explicitError(u) && !['vocab','grammar','note','error','fragment'].includes(excluded.get(u.id)) && !isNote(u) &&
-          (u.labelKind !== 'possible' || used.has(u.id) || excluded.get(u.id)==='example');
+        const clearExample = u => u && !explicitTeacherIds.has(u.id) && !explicitError(u) &&
+          (/^(?:例句|例)\s*[：:]$/u.test(u.label||'')||
+          !['vocab','grammar','note','error','fragment'].includes(excluded.get(u.id)) && !isNote(u) &&
+          (u.labelKind !== 'possible' || used.has(u.id) || excluded.get(u.id)==='example'));
         const stripTeacherLabel = value => String(value).replace(/^\s*(?:例句|例|說明|情境說明|正確|錯誤|偏誤)\s*[：:]\s*/u,'').trim();
         const grammars = [], validPatterns = new Map();
         const candidateMap=new Map(precomputedEvidence.map(c=>[String(c.seq),c]));
@@ -4054,10 +4231,10 @@ END OF TERMS AND CONDITIONS
         const normalizedName=value=>matchText(value).replace(/[\s+…\.，,（）()]/gu,'');
         const samePattern=(a,b)=>normalizedName(a)===normalizedName(b)||
           (!!canonicalPattern(a)&&canonicalPattern(a)===canonicalPattern(b));
-        const grammarReference=(c,ev)=>c?{seq:c.seq,pattern:c.pattern,level:c.level,official_example:c.official_example||'',exampleIds:ev.map(u=>u.id)}:null;
+        const grammarReference=(c,ev)=>c?{seq:c.seq,pattern:c.pattern||c.name,level:c.level,official_example:c.official_example||c.example||'',exampleIds:ev.map(u=>u.id),status:c.status||'句型／字面候選（語法功能待核）'}:null;
         const exactOfficialRule=pattern=>{
           const candidates=(db.grammarRules||[]).filter(rule=>rule.example&&postPatternMatches(pattern,rule));
-          return candidates.length===1?candidates[0]:null;
+          return candidates.length===1?candidates[0]:reviewedRuleForPattern(pattern);
         };
         const officialSupplement=(pattern,refs)=>{
           const rule=exactOfficialRule(pattern);
@@ -4077,6 +4254,11 @@ END OF TERMS AND CONDITIONS
             const matches=[...ev.map(u=>({id:u.id,text:u.cleaned})),...phraseExamples].filter(e=>matcher.test(e.text));
             if(matches.length)refs.push({seq:rule.seq,pattern:rule.name,level:rule.level,official_example:rule.example,exampleIds:[...new Set(matches.map(e=>e.id))],status:'句型候選（本地補查）'});
           }
+          for(const ref of refs.filter(Boolean)){
+            const rule=(db.grammarRules||[]).find(r=>r.seq===String(ref.seq));
+            const types=rule?ev.map(u=>verifiedGrammarEvidence(rule,u.cleaned)).filter(Boolean):[];
+            if(types.length)ref.status=types.includes('官方例句相符')?'官方例句相符':'原句結構核對';
+          }
           grammarProof.push({pattern,exampleIds:ev.map(u=>u.id),noteIds:ids,refs:refs.filter(Boolean),missingPatterns,phraseExamples,officialExamples});
         };
         // Local hits are candidates, not proof of the grammatical sense.
@@ -4088,6 +4270,11 @@ END OF TERMS AND CONDITIONS
             const occurrences=[...sentence.matchAll(/一邊/gu)].filter(m=>!/[的另這那哪每各]/u.test(sentence.slice(Math.max(0,m.index-1),m.index)));
             if(occurrences.length<2)return false;
           }
+          const rule=reviewedRuleForPattern(pattern)||(linked&&(db.grammarRules||[]).find(r=>r.seq===String(linked.seq)));
+          if(rule&&reviewedGrammar.has(rule.seq))return !!verifiedGrammarEvidence(rule,sentence);
+          if(rule&&verifiedGrammarEvidence(rule,sentence))return true;
+          // A teacher-authored formula can use its own source example; model-
+          // selected literal-only hits are rejected later unless verified.
           return linked?linked.ids.includes(u.id):sourceFormulaProof(pattern,sentence);
         };
         // Teacher-authored explicit notes have their own source evidence.
@@ -4143,9 +4330,13 @@ END OF TERMS AND CONDITIONS
           const noteExplanation=items.map(x=>x.text).join('；');
           const teacherExplanation=teacherExplanationIds.sort((a,b)=>a-b).map(id=>stripTeacherLabel(byId.get(id).cleaned)).filter(Boolean).join('\u2028');
           const explanation=teacherExplanation||noteExplanation;
-          const exampleLines=[...ev.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>'* 例句：'+e.text),...phraseExamples.map(e=>'* 例句：'+e.text)];
+          const exampleLines=[...ev.filter(completeExample).map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>'* 例句：'+e.text)];
+          if(!exampleLines.length){
+            pendingGrammar.push({pattern:name,noteIds:[...ids,...teacherExplanationIds],refs,reason:'教師指定語法缺少相符完整例句，保留原稿並待教師補充'});
+            warnings.push('「'+name+'」缺少相符完整例句，教師原稿保留，未生成空白教材項目。');continue;
+          }
           grammars.push('語法：'+name+'\n'+(exampleLines.length?exampleLines.join('\n')+'\n':'')+'* 說明：'+explanation+'\n---');
-          recordGrammar(name,ev,[...ids,...teacherExplanationIds],refs,missingPatterns,phraseExamples,officialExamples);
+          recordGrammar(name,ev.filter(completeExample),[...ids,...teacherExplanationIds],refs,missingPatterns,[],officialExamples);
           validPatterns.set(name,ev.map(u=>u.id));
         }
         // Teacher-written definitions of a grammatical phrase or construction
@@ -4159,8 +4350,12 @@ END OF TERMS AND CONDITIONS
             (u.cleaned.includes(n.head)||!!matcher?.test(u.cleaned));
           let ev=[...byId.values()].filter(u=>supports(u)&&completeExample(u)).slice(0,2);
           const refs=[],officialExamples=ev.length?[]:officialSupplement(n.head,refs);
-          if(!ev.length&&!officialExamples.length)ev=[...byId.values()].filter(supports).slice(0,1);
-          const missing=ev.length||officialExamples.length?[]:[n.head];
+          if(!ev.length&&!officialExamples.length){
+            pendingGrammar.push({pattern:n.head,noteIds:ids,refs,reason:'教師指定語法缺少相符完整例句，原稿保留待補充'});
+            ids.forEach(id=>handledTeacherIds.add(id));handledTeacherPatterns.add(normalizedName(n.head));
+            warnings.push('「'+n.head+'」缺少相符完整例句，教師原稿保留，未生成空白教材項目。');continue;
+          }
+          const missing=[];
           const lines=[...ev.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>'* 例句：'+e.text)];
           grammars.push('語法：'+n.head+'\n'+(lines.length?lines.join('\n')+'\n':'')+'* 說明：'+n.definition+'\n---');
           recordGrammar(n.head,ev,ids,refs,missing,[],officialExamples);
@@ -4187,7 +4382,12 @@ END OF TERMS AND CONDITIONS
             (norm(pattern) && norm(emphasis).includes(norm(pattern))) ||
             (!!emphasis && formulaAnchors(pattern).some(alts=>alts.some(a=>a.length>=2 && norm(emphasis)===norm(a))));
           let linked=g.tbcl_id==null?null:candidateMap.get(String(g.tbcl_id));
-          if(linked&&!samePattern(pattern,linked.pattern)){warnings.push('「'+pattern+'」與選定 TBCL 語法點不相符，未標等級');linked=null;}
+          const rule=reviewedRuleForPattern(pattern);
+          if(linked&&!samePattern(pattern,linked.pattern)&&rule?.seq!==String(linked.seq)){warnings.push('「'+pattern+'」與選定 TBCL 語法點不相符，未標等級');linked=null;}
+          if(rule&&(!linked||String(linked.seq)===rule.seq)){
+            const matched=[...byId.values()].filter(u=>clearExample(u)&&verifiedGrammarEvidence(rule,u.cleaned));
+            if(matched.length)linked={seq:rule.seq,pattern:rule.name,level:rule.level,official_example:rule.example,ids:matched.map(u=>u.id),status:matched.some(u=>verifiedGrammarEvidence(rule,u.cleaned)==='官方例句相符')?'官方例句相符':'原句結構核對'};
+          }
           if(g.tbcl_id!=null&&!linked)warnings.push('「'+pattern+'」未找到對應原稿的官方候選');
           const requested = Array.isArray(g.example_ids) ? g.example_ids : [];
           let evidence = requested.filter(validId).map(id=>byId.get(id)).filter(u => {
@@ -4205,6 +4405,17 @@ END OF TERMS AND CONDITIONS
           const sourcedTeacher=teacherIds.length>0&&goodNoteIds(teacherIds)&&teacher&&
             teacherIds.every(id=>!byId.get(id).labelKind||byId.get(id).labelKind!=='speaker');
           if(!evidence.length&&!sourcedTeacher){warnings.push('「'+pattern+'」無相符原稿例句，未納入');continue;}
+          const officialRule=(db.grammarRules||[]).find(r=>r.seq===String(linked?.seq))||rule;
+          const verified=officialRule?evidence.filter(u=>verifiedGrammarEvidence(officialRule,u.cleaned)):[];
+          const bounded=officialRule?.genericAnchors?.length>=2&&evidence.some(u=>findBoundedGrammarMatch(officialRule,matchText(u.cleaned)));
+          const teacherRequested=sourcedTeacher||!!emphasis&&teacher;
+          // Keep explicit teacher examples and structurally supported model
+          // analyses. A short keyword alone never establishes syntax.
+          if(!teacherRequested&&!verified.length&&!bounded){
+            warnings.push('「'+pattern+'」僅有字面候選或缺少原句結構核對，未納入核心語法');continue;
+          }
+          if(verified.length)evidence=verified;
+          if(verified.length&&officialRule)linked={seq:officialRule.seq,pattern:officialRule.name,level:officialRule.level,official_example:officialRule.example,ids:verified.map(u=>u.id),status:verified.some(u=>verifiedGrammarEvidence(officialRule,u.cleaned)==='官方例句相符')?'官方例句相符':'原句結構核對'};
           const explanationIds=Array.isArray(g.explanation_ids)?g.explanation_ids:[];
           // Prefer the exact teacher explanation. Do not replace a failed
           // teacher-source reference with a manufactured explanation.
@@ -4212,6 +4423,7 @@ END OF TERMS AND CONDITIONS
           let explanation=explanationIds.length?
             (goodNoteIds(explanationIds)?stripTeacherLabel(noteText(explanationIds)).replace(/\n/g,'\u2028'):''):generatedExplanation;
           if(!explanation&&sourcedTeacher&&!explanationIds.length)explanation=stripTeacherLabel(teacherText).replace(/\n/g,'\u2028');
+          if(!explanation&&!explanationIds.length&&verified.length)explanation=reviewedGrammar.get(officialRule?.seq)?.ex||'';
           if(!explanation||!/[\p{Script=Han}]/u.test(explanation)||
              /^(?:TBCL|官方(?:語法點|參考例句)|未對應|待確認|無說明|無|不適用|同上)(?:[\s：:｜]|$)/u.test(explanation)){
             warnings.push('「'+pattern+'」缺少可核對的教學說明，未納入');continue;
@@ -4219,14 +4431,63 @@ END OF TERMS AND CONDITIONS
           const refs=linked&&evidence.length?[grammarReference(linked,evidence)]:[];
           const officialExamples=sourcedTeacher&&!evidence.some(completeExample)?officialSupplement(pattern,refs):[];
           if(officialExamples.length)evidence=[];
+          evidence=evidence.filter(completeExample);
           const examples=[...evidence.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>'* 例句：'+e.text)];
           const displayPattern=aiTraditional(pattern);
+          if(!examples.length){
+            if(teacherRequested)pendingGrammar.push({pattern:displayPattern,noteIds:teacherIds,refs,reason:'教師指定語法缺少相符完整例句，原稿保留待補充'});
+            warnings.push('「'+displayPattern+'」缺少相符完整例句，未納入核心語法');continue;
+          }
+          if(teacherRequested)teacherRequestedPatterns.add(displayPattern);
           grammars.push('語法：'+displayPattern+'\n'+(examples.length?examples.join('\n')+'\n':'')+'* 說明：'+explanation+'\n---');
           recordGrammar(displayPattern,evidence,[...(sourcedTeacher?teacherIds:[]),...explanationIds],refs,examples.length?[]:[pattern],[],officialExamples);
           validPatterns.set(pattern,evidence.map(u=>u.id));
         }
-        // No automatic promotion of unselected or unverified TBCL hits.
-        // The three extraction tables retain the existing candidate data.
+        // A second, independent local review supplies omitted constructions,
+        // ordered by the actual official level, not by low-level frequency.
+        // Exact original examples and checked construction definitions only.
+        const teacherPriority=new Set([...teacherRequestedPatterns,...grammarProof.filter(g=>g.noteIds.length).map(g=>g.pattern)]);
+        const adoptedSeq=new Set(grammarProof.flatMap(g=>g.refs.map(r=>String(r.seq))));
+        const localHits=localReviewedHits([...byId.values()].filter(clearExample))
+          .sort((a,b)=>Math.abs(levelRank(a.level)-(targetGrade||3))-Math.abs(levelRank(b.level)-(targetGrade||3))||levelRank(b.level)-levelRank(a.level)||a.evidence[0].id-b.evidence[0].id);
+        const supplements=localHits.filter(h=>!adoptedSeq.has(h.seq)&&!grammarProof.some(g=>samePattern(g.pattern,h.teaching.title)||reviewedRuleForPattern(g.pattern)?.seq===h.seq));
+        // Prefer levels near the teaching target. If no higher-level pattern
+        // occurs, verified intermediate constructions remain useful.
+        const isIndependent=e=>{const u=byId.get(e.id);return u&&u.labelKind!=='speaker'&&(/^(?:例句|例)\s*[：:]$/u.test(u.label||'')||excluded.get(u.id)==='example');};
+        const independent=supplements.filter(h=>h.evidence.some(isIndependent));
+        const regular=supplements.filter(h=>!independent.includes(h));
+        const upper=regular.filter(h=>levelRank(h.level)>=Math.max(3,(targetGrade||3)-1));
+        const pool=upper.length?upper:regular.filter(h=>levelRank(h.level)>=Math.min(3,targetGrade||3));
+        for(const h of [...independent,...pool.slice(0,5)]){
+          const ev=[...h.evidence].sort((a,b)=>Number(isIndependent(b))-Number(isIndependent(a))).map(e=>byId.get(e.id)).filter(u=>clearExample(u)&&completeExample(u)).slice(0,2);
+          if(!ev.length)continue;
+          const name=h.teaching.title;
+          if(validPatterns.has(name))continue;
+          const status=ev.some(u=>verifiedGrammarEvidence(h,u.cleaned)==='官方例句相符')?'官方例句相符':'原句結構核對';
+          const ref=grammarReference({...h,pattern:h.name,official_example:h.example,status},ev);
+          grammars.push('語法：'+name+'\n'+ev.map(u=>'* 例句：'+stripTeacherLabel(u.cleaned)).join('\n')+'\n* 說明：'+h.teaching.ex+'\n---');
+          recordGrammar(name,ev,[],[ref]); validPatterns.set(name,ev.map(u=>u.id));
+          if(independent.includes(h))teacherPriority.add(name);
+        }
+        // Preserve teacher-marked constructions; order other verified grammar
+        // by proximity to target then level, not by number of easy words.
+        const ranked=grammarProof.map((g,i)=>({g,entry:grammars[i],i,
+          rank:Math.max(0,...g.refs.filter(r=>/原句結構核對|官方例句相符/u.test(r.status||'')).map(r=>levelRank(r.level)).filter(n=>n<=7)),
+          teacher:teacherPriority.has(g.pattern)||g.noteIds.length>0,
+          functional:g.refs.some(ref=>['130','172','177','178','324','328','332','409','431','433','434','435','446','491','492'].includes(String(ref.seq)))?2:g.refs.some(ref=>String(ref.seq)==='132')?0:1}));
+        ranked.sort((a,b)=>Number(b.teacher)-Number(a.teacher)||
+          (a.teacher&&b.teacher?a.i-b.i:((a.rank?Math.abs(a.rank-(targetGrade||3)):9)-(b.rank?Math.abs(b.rank-(targetGrade||3)):9)||b.rank-a.rank||b.functional-a.functional||a.i-b.i)));
+        // Avoid swamping an advanced teaching text with basic connector
+        // examples when at least three intermediate/advanced patterns exist.
+        const substantive=ranked.filter(g=>g.teacher||g.rank>=3).length;
+        const chosen=ranked.filter(g=>g.teacher||!(targetGrade>=4&&substantive>=3&&g.rank>0&&g.rank<=2));
+        for(const item of ranked.filter(g=>!chosen.includes(g))){
+          const g=item.g;
+          for(const id of [...g.exampleIds,...g.noteIds]){const row=proofRows.get(id);if(row)row.uses=row.uses.filter(u=>u.module!=='核心語法'||chosen.some(x=>x.g.exampleIds.includes(id)||x.g.noteIds.includes(id)));}
+          validPatterns.delete(g.pattern);
+        }
+        grammars.splice(0,grammars.length,...chosen.map(x=>x.entry));
+        grammarProof.splice(0,grammarProof.length,...chosen.map(x=>x.g));
         const diagnosticComparable=value=>matchText(value).replace(/[台臺]/gu,'臺').replace(/[裡裏]/gu,'裡')
           .replace(/[着著]/gu,'著').replace(/[峯峰]/gu,'峰').replace(/[祕秘]/gu,'秘')
           .replace(/[\s\p{P}]/gu,'');
@@ -4293,18 +4554,23 @@ END OF TERMS AND CONDITIONS
           if (!wrong || !right || (originalWrong ? wrong.replace(/[\s\p{P}]/gu,'') === right.replace(/[\s\p{P}]/gu,'') : diagnosticComparable(wrong)===diagnosticComparable(right)) || (!explicitPair&&pattern&&!matchingGrammar&&!sourceFormulaProof(pattern,right))) {
             warnings.push('「'+topic+'」正誤對照未通過核對'); continue;
           }
-          if(!originalWrong&&!editTypeAgrees(d.error_type,wrong,right)){
-            warnings.push('「'+topic+'」實際字序變化未支持所標示的語法偏誤類型，未納入');continue;
+          let confirmed=null;
+          if(!originalWrong){
+            const rule=reviewedRuleForPattern(pattern);
+            confirmed=reviewedDiagnostic(rule,right);
+            if(!confirmed||!editTypeAgrees(d.error_type,wrong,right)||diagnosticComparable(confirmed.wrong)!==diagnosticComparable(wrong)){
+              warnings.push('「'+topic+'」尚不能確認錯句確實不合語法，未納入診斷室');continue;
+            }
           }
           const noteIds = Array.isArray(d.explanation_ids) ? d.explanation_ids : [];
           let explanation = noteIds.length ? (goodNoteIds(noteIds) ? stripTeacherLabel(noteText(noteIds)).replace(/\n/g,'\u2028') : '') : oneLine(d.explanation);
           if(originalWrong&&teacherGroups.length)explanation=teacherGroups.map(teacherNoteText).join('；');
           if (!explanation) { warnings.push('「'+topic+'」沒有可核對的辨析說明'); continue; }
-          const origin = originalWrong ? (r ? '原稿偏誤與原稿正句。' : '原稿偏誤；系統補充正句。') : '系統設計的偏誤示例。';
-          const entry='【辨析主題】：'+topic+'\n'+(originalWrong?wrong:aiTraditional(wrong))+'（x）\n'+(r?right:aiTraditional(right))+'（o）\n* 情境說明：'+origin+((noteIds.length||originalWrong&&teacherGroups.length)?explanation:aiTraditional(explanation));
+          if(!originalWrong&&confirmed)explanation=confirmed.explanation;
+          const entry='【辨析主題】：'+(confirmed?.topic||topic)+'\n'+(originalWrong?wrong:aiTraditional(wrong))+'（x）\n'+(r?right:aiTraditional(right))+'（o）\n* 情境說明：'+((noteIds.length||originalWrong&&teacherGroups.length)?explanation:aiTraditional(explanation));
           if(originalWrong)diagnostics.unshift(entry);else diagnostics.push(entry);
           if(originalWrong)recordUse(w.id,'語法/詞彙診斷室','原稿偏誤');
-          if(r)recordUse(r.id,'語法/詞彙診斷室','原稿正句');
+          if(r)recordUse(r.id,'語法/詞彙診斷室',originalWrong?'原稿正句':'原稿正句；錯句為本地句型偏誤設計');
           if(noteIds.length)noteIds.filter(validId).forEach(id=>recordUse(id,'語法/詞彙診斷室','教師說明'));
           if(originalWrong&&r)displayedPairs.add(w.id+':'+r.id);
           if(originalWrong)for(const group of teacherGroups){
@@ -4319,7 +4585,10 @@ END OF TERMS AND CONDITIONS
           if(displayedPairs.has(k))continue;
           const wrong=byId.get(pair.wrong_id).cleaned,right=byId.get(pair.right_id).cleaned;
           if(!wrong||!right||wrong===right)continue;
-          diagnostics.unshift('【辨析主題】：教師原稿正誤對照\n'+wrong+'（x）\n'+right+'（o）\n* 情境說明：教師原稿已標示正誤；相關辨析說明待確認。');
+          const rule=(db.grammarRules||[]).find(r=>{const p=reviewedDiagnostic(r,right);return p&&diagnosticComparable(p.wrong)===diagnosticComparable(wrong);});
+          const explanation=rule?reviewedDiagnostic(rule,right).explanation:'';
+          diagnostics.unshift('【辨析主題】：正誤對照\n'+wrong+'（x）\n'+right+'（o）'+(explanation?'\n* 情境說明：'+explanation:''));
+          if(!explanation)warnings.push('原稿正誤對照缺少教師說明，保留正誤句，待教師補充。');
           recordUse(pair.wrong_id,'語法/詞彙診斷室','原稿偏誤');recordUse(pair.right_id,'語法/詞彙診斷室','原稿正句');
         }
         const teacherEntries=[];
@@ -4336,22 +4605,36 @@ END OF TERMS AND CONDITIONS
           const uniqueSources=[...new Map(sources.map(u=>[u.id,u])).values()];
           const reference=joinTeacherLines(group.items.map(x=>x.text));
           if(!reference)continue;
-          // PDF supports the existing theme, correct/reference and explanation
-          // fields. Leave the wrong field genuinely empty; don't invent an X.
-          teacherEntries.push('【辨析主題】：'+name+'\n教師原稿辨析：'+reference+'（o）\n* 情境說明：'+teacherNoteText(group)+(uniqueSources.length?'　原稿例句：'+joinTeacherLines(uniqueSources.map(u=>u.cleaned)):'')+'（原稿未標示錯例，保留教師指定用法，不將其他合法形式直接判為錯誤。）');
+          // Neutral contrasts have no mistake/correction flag. The existing
+          // PDF parser preserves the contrast in its explanation field.
+          // The PDF renderer itself is unchanged and may show blank X/O slots.
+          const explanations=[...new Set([...group.explanationIds.map(id=>byId.get(id)?.cleaned||'').filter(Boolean),...group.items.map(i=>i.text)])];
+          const content=joinTeacherLines(explanations)+(uniqueSources.length?'　例句：'+joinTeacherLines(uniqueSources.map(u=>u.cleaned)):'');
+          teacherEntries.push('【辨析主題】：'+name+'\n* 情境說明：'+content);
           uniqueSources.forEach(u=>recordUse(u.id,'語法/詞彙診斷室','原稿例句'));
           noteIdsFor(group).forEach(id=>recordUse(id,'語法/詞彙診斷室','教師辨析筆記'));
         }
         // The already-recorded explicit teacher errors remain highest priority,
         // then sourced neutral comparisons, then AI-designed diagnostics.
-        const generatedStart=diagnostics.findIndex(x=>x.includes('* 情境說明：系統設計的偏誤示例。'));
-        diagnostics.splice(generatedStart<0?diagnostics.length:generatedStart,0,...teacherEntries);
-        const level = Number(plan.tbcl_level);
-        const validLevel = Number.isInteger(level) && level>=1 && level<=7;
-        if (!validLevel) warnings.push('TBCL 級數未通過核對，保留待確認而不猜測');
-        const grade = level<=3?'基礎級 (Basic)':level<=5?'進階級 (Advanced)':'精熟級 (Proficient)';
+        diagnostics.splice(0,0,...teacherEntries);
+        // Only when teacher notes do not already give a contrast, supplement
+        // with one genuine local, source-based diagnostic, in grade priority.
+        if(!diagnostics.length){
+          for(const g of grammarProof){
+            const rule=(db.grammarRules||[]).find(r=>g.refs.some(ref=>String(ref.seq)===r.seq)&&reviewedGrammar.has(r.seq))||reviewedRuleForPattern(g.pattern);
+            for(const id of g.exampleIds){
+              const u=byId.get(id),pair=u&&reviewedDiagnostic(rule,stripTeacherLabel(u.cleaned));
+              if(!pair)continue;
+              diagnostics.push('【辨析主題】：'+pair.topic+'\n'+pair.wrong+'（x）\n'+pair.right+'（o）\n* 情境說明：'+pair.explanation);
+              recordUse(id,'語法/詞彙診斷室','原稿正句；錯句為本地句型偏誤設計');
+              break;
+            }
+            if(diagnostics.length)break;
+          }
+        }
+        if(!targetGrade)warnings.push('TBCL 教材級別待確認：AI 與本地均無可用級別。');
         const markdown = [
-          validLevel ? 'TBCL 第 '+level+' 級 / '+grade : 'TBCL 等級待確認',
+          gradeHeader(targetGrade),
           '### 1. 核心課文 (Core Text)\n'+coreText,
           '### 2. 核心詞彙 (Core Vocabulary)\n'+vocabulary,
           '### 3. 情境對話 (Situational Dialogue)\n'+dialogue,
@@ -4361,11 +4644,12 @@ END OF TERMS AND CONDITIONS
         const reasons={vocab:'詞彙筆記',grammar:'語法筆記',example:'獨立例句',error:'教師標記偏誤',correction:'教師標記正句',note:'教師筆記或解說',fragment:'原稿片段（分類待確認）'};
         for(const r of proofRows.values()){
           if(r.uses.some(u=>u.module==='核心課文'||u.module==='情境對話'))continue;
-          if(explicitTeacherIds.has(r.id))r.reason='教師指定句型／搭配／說明';
+          if(singletonLexical.some(n=>n.us.some(u=>u.id===r.id)))r.reason='單一詞義說明；原文保留，不作語法正誤對照';
+          else if(explicitTeacherIds.has(r.id))r.reason='教師指定句型／搭配／說明';
           else if(excluded.has(r.id))r.reason=(reasons[excluded.get(r.id)]||'未納入正文')+'（分類紀錄）';
           else r.reason='未選入正文；主題或文體待確認';
         }
-        const sourceProof={version:1,rows:[...proofRows.values()],grammar:grammarProof};
+        const sourceProof={version:1,rows:[...proofRows.values()],grammar:grammarProof,pendingGrammar,levelDecision};
         return { markdown, sourceProof, warnings:[...new Set(warnings)] };
       }
 
@@ -4531,6 +4815,7 @@ END OF TERMS AND CONDITIONS
 
       // Events
       document.getElementById('charDiffFilter').addEventListener('change',renderCharDiff);
+      document.getElementById('btnConfirmLevel').addEventListener('click',confirmTeacherLevel);
       document.getElementById('sourceProofFilter').addEventListener('change',renderSourceProof);
       els.apiSummaryToggle.addEventListener('click', () => setApiPanelExpanded(!apiPanelExpanded));
       els.btnToggleKeyVisibility.addEventListener('click', () => {
