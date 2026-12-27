@@ -1493,6 +1493,7 @@
         <div class="card-header">
           <h2>2. TBCL 結構化教學講義</h2>
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" class="btn btn-sm" id="btnRepairDialogue" disabled>重新核對課文結構（免金鑰）</button>
             <button type="button" class="btn btn-sm" id="btnCopyMd" disabled>複製 Markdown</button>
             <button type="button" class="btn btn-sm btn-primary" id="btnSendPdf" disabled>送往 PDF 編輯</button>
           </div>
@@ -3888,6 +3889,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const showContent = state === 'content';
         els.previewContainer.style.display = showContent && activeTab === 'preview' ? 'block' : 'none';
         els.rawContainer.style.display = showContent && activeTab === 'raw' ? 'block' : 'none';
+        document.getElementById('btnRepairDialogue').disabled=!showContent||!currentSourceProof?.rawSource;
         els.btnCopyMd.disabled = !showContent;
         els.btnSendPdf.disabled = !showContent;
       }
@@ -3977,6 +3979,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const p=currentSourceProof;
         const review=document.getElementById('teacherTeachingReview');
         if(review)review.innerHTML=Array.isArray(p?.teachingReview)?p.teachingReview.map(g=>'<div class="proof-row"><strong>'+escapeHtml(g.title)+'</strong><div class="proof-meta">'+escapeHtml(g.module+'｜已引用 '+g.usedIds.length+'／'+g.ids.length+'｜'+(g.pendingIds.length?'待查核 '+g.pendingIds.map(id=>'#'+id).join('、')+'：尚未進入指定模組，不能以詞彙比對替代':'教師指定來源已引用'))+'</div></div>').join('')||(p?.focusReview?.length?'':'未辨識到明示教學重點。'):(p?.focusReview?.length?'':'既有紀錄尚無本批驗收資訊。');
+        if(review&&p?.boundaryRepairs?.length)review.innerHTML+=p.boundaryRepairs.map(r=>'<div class="proof-row"><strong>課文結構核對</strong><div class="proof-meta">'+escapeHtml('原稿第 '+r.lineFrom+'–'+r.lineTo+' 行｜'+r.reason+'；已保留原句及說話順序。')+'</div></div>').join('');
         if(review&&p?.focusReview?.length)review.innerHTML+='<div class="proof-row"><strong>教師指定語法採用核對</strong><div class="proof-meta">'+p.focusReview.map(g=>escapeHtml(g.term+'｜'+g.status+(g.diagnostic?'；已納入語法／詞彙診斷室':'')+(g.origin?'｜'+g.origin:'')+(g.originalIds?.length?'｜原稿 '+g.originalIds.map(id=>'#'+id).join('、'):''))).join('<br>')+'</div></div>';
         if(review&&p?.diagnosticExamples?.length)review.innerHTML+=p.diagnosticExamples.map(e=>'<div class="proof-row"><strong>'+escapeHtml(e.topic)+'</strong><div class="proof-meta">'+escapeHtml((e.origin||'新設計教學例句（非原稿引用，語境待教師核定）')+'｜'+(e.wrong?'（x）'+e.wrong+'｜（o）':'')+e.text+'｜'+e.context+(e.sourceIds.length?'｜依教師筆記 '+e.sourceIds.map(id=>'#'+id).join('、'):''))+'</div></div>').join('');
         if(review&&p?.diagnosticPending?.length)review.innerHTML+=p.diagnosticPending.map(e=>'<div class="proof-row"><strong>'+escapeHtml(e.topic)+'</strong><div class="proof-meta">'+escapeHtml(e.reason+'｜原稿 '+e.ids.map(id=>'#'+id).join('、'))+'</div></div>').join('');
@@ -6084,7 +6087,146 @@ END OF TERMS AND CONDITIONS
         if(!pendingSourceReview)return;
         showIndependentRecovery(pendingSourceReview.rawNotes,pendingSourceReview.emphasisRaw,String(err?.message||err||''),pendingSourceReview.sourceUnits);
       }
+      // Post-selection boundary check is deliberately isolated from grading,
+      // vocabulary, grammar and diagnostics. It moves existing original
+      // dialogue units only, never invents or reclassifies teacher notes.
+      function discourseTurnContinuity(left,right){
+        const a=left.at(-1),b=right[0];
+        if(!a||!b||a.id+1!==b.id||a.paragraph!==b.paragraph||a.line===b.line||a.label===b.label)return '';
+        if(a.labelKind!=='speaker'||b.labelKind!=='speaker')return '';
+        // Evaluate all sentences in the three adjacent turns, not merely
+        // the last word of each group. New-topic signals always veto.
+        const turn=(units,line)=>units.filter(u=>u.line===line).map(u=>stripMarkedPronunciation(u.text)).join('');
+        const x=turn(left,a.line),y=turn(right,b.line);
+        const c=right.find(u=>u.line!==b.line);
+        if(!c||c.line!==b.line+1||c.paragraph!==b.paragraph||c.label===b.label)return '';
+        const z=turn(right,c.line);
+        const newTopic=/^(?:對了[，,。！!]?|另外[，,。]?|換個話題|順便問(?:一下)?|說到(?:另外|別的)|接下來|先不說|不談(?:這個|這件事))/u;
+        if(newTopic.test(y)||newTopic.test(z))return '';
+        if(!left.some(u=>u.label===c.label)||!right.some(u=>u.label===a.label))return '';
+        // A short addressed assessment and a follow-up causal explanation
+        // are a discourse sequence (act -> reaction -> explanation).
+        // This works across topics and speakers, without special names,
+        // fixed phrases from a test passage, or a shared-keyword requirement.
+        const interpersonalAct=/(?:我(?:們)?[^。！？]{0,32}(?:請|送|給|買|帶|拿|幫|準備|完成|做好|做完|拿到|付|替|了)|(?:請|給|送)(?:你|妳|您|大家|各位)|別客氣|不用客氣|要不要|一起[^。！？]{1,15})/u.test(x);
+        const addressedAssessment=/^(?:哇[～~！!，、\s]*|哦[～~！!，、\s]*|啊[～~！!，、\s]*)?(?:你|妳|您|他|她|這|那)(?:[^。！？]{0,28})(?:[！!]|(?:真|好|太|很|可真)[^。！？]{1,10}。)$/u.test(y);
+        const causalResponse=/^(?:那是因為|這是因為|是因為|那是|這是|因為|對啊[，,。！!]?\s*因為|沒錯[，,。！!]?\s*因為)/u.test(z);
+        if(interpersonalAct&&addressedAssessment&&causalResponse)return '相鄰對話呈現行為、回應評價及後續原因說明';
+        // In the same source paragraph, an explicit response to a question
+        // can also bridge a split older result. A new question alone cannot.
+        if(/[？?]$/u.test(x)&&!/^[^。！？]{0,45}[？?]$/u.test(y)&&
+           /^(?:對[啊呀喔！!，,。]|不是|是的|沒有|有啊|有的|好啊|可以|不行|我(?:會|想|要|打算|已經))/u.test(y)&&
+           /^(?:那麼|所以|因此|這樣|那是|原來|這是|為什麼|怎麼)/u.test(z))return '相鄰對話具問答及承接關係';
+        return '';
+      }
+      function checkDialogueBoundaries(markdown,sourceProof){
+        const unchanged={markdown,sourceProof,repairs:[]};
+        if(!sourceProof||sourceProof.version!==1||!sourceProof.rawSource||!Array.isArray(sourceProof.rows))return unchanged;
+        const headings=[...String(markdown).matchAll(/^###\s*([1-5])\.\s*[^\n]+/gmu)];
+        if(headings.length!==5||headings.some((h,i)=>Number(h[1])!==i+1))return unchanged;
+        const section=i=>markdown.slice(headings[i].index+headings[i][0].length,headings[i+1]?.index??markdown.length).trim();
+        const coreBody=section(0),sceneBody=section(2);
+        if(!coreBody||!sceneBody)return unchanged;
+        const rawUnits=buildSourceUnits(sourceProof.rawSource);
+        const byRow=new Map(sourceProof.rows.map(r=>[r.id,r]));
+        const normLabel=value=>String(value||'').normalize('NFKC').replace(/\s+/gu,'');
+        const normText=value=>matchText(stripMarkedPronunciation(value||'')).trim();
+        const permitted=(u,module)=>u?.labelKind==='speaker'&&!u.teacherMark&&!u.lineError&&
+          byRow.get(u.id)?.uses?.some(x=>x.module===module&&x.role==='原句');
+        function exactGroup(body,module){
+          const out=buildSourceUnits(body);
+          if(!out.length||out.some(u=>!u.label))return null;
+          const matches=[];
+          for(let i=0;i<=rawUnits.length-out.length;i++){
+            const seq=rawUnits.slice(i,i+out.length);
+            if(seq.every((u,j)=>permitted(u,module)&&normLabel(u.label)===normLabel(out[j].label)&&normText(u.text)===normText(out[j].text)))matches.push(seq);
+          }
+          // Ambiguous repeated source or modified text must remain untouched.
+          return matches.length===1?matches[0]:null;
+        }
+        const coreUnits=exactGroup(coreBody,'核心課文');
+        if(!coreUnits||new Set(coreUnits.map(u=>u.label)).size<2)return unchanged;
+        const core={core:true,body:coreBody,title:sourceProof.levelDecision?.topics?.primary||'',units:coreUnits};
+        const scenes=sceneBody.split(/\n\s*---\s*\n/gu).map(block=>{
+          const match=block.match(/^主題[：:]\s*([^\n]+)\n([\s\S]+)$/u);
+          if(!match)return null;
+          const body=match[2].trim(),units=exactGroup(body,'情境對話');
+          return {core:false,body,title:match[1].trim(),units};
+        });
+        // Never change a partially mapped scene list. Retain the original
+        // exactly rather than risk moving a sentence without proven identity.
+        if(scenes.some(g=>!g?.units))return unchanged;
+        let groups=[core,...scenes].sort((a,b)=>a.units[0].id-b.units[0].id);
+        const allIds=groups.flatMap(g=>g.units.map(u=>u.id));
+        if(new Set(allIds).size!==allIds.length)return unchanged;
+        const repairs=[];
+        for(let i=0;i<groups.length-1;){
+          const a=groups[i],b=groups[i+1];
+          // Do not change the selection of a different core or independently
+          // named scenes. Only a proven continuation of the selected core.
+          const reason=(a.core||b.core)&&discourseTurnContinuity(a.units,b.units);
+          if(!reason){i++;continue;}
+          const retained=a.core?a:b,removed=a.core?b:a;
+          repairs.push({lineFrom:a.units[0].line+1,lineTo:b.units.at(-1).line+1,joinedTitle:removed.title,ids:removed.units.map(u=>u.id),reason});
+          groups.splice(i,2,{core:true,title:retained.title,body:a.body+'\n'+b.body,units:[...a.units,...b.units]});
+          i=Math.max(0,i-1);
+        }
+        if(!repairs.length)return unchanged;
+        const nextCore=groups.find(g=>g.core),nextScenes=groups.filter(g=>!g.core);
+        const originalBodySet=allIds.slice().sort((a,b)=>a-b).join(',');
+        const newBodySet=groups.flatMap(g=>g.units.map(u=>u.id)).sort((a,b)=>a-b).join(',');
+        if(!nextCore||originalBodySet!==newBodySet)return unchanged;
+        const p=JSON.parse(JSON.stringify(sourceProof)),coreIds=new Set(nextCore.units.map(u=>u.id));
+        const sceneIds=new Set(nextScenes.flatMap(g=>g.units.map(u=>u.id)));
+        for(const row of p.rows){
+          if(!coreIds.has(row.id)&&!sceneIds.has(row.id))continue;
+          const mod=coreIds.has(row.id)?'核心課文':'情境對話';
+          row.uses=(row.uses||[]).filter(x=>x.module!=='核心課文'&&x.module!=='情境對話');
+          row.uses.unshift({module:mod,role:'原句'});
+        }
+        // Keep validated levels, all indicator IDs, and teacher-confirmed
+        // grade. Only remove secondary titles that became part of the
+        // original core narrative; the selected body set did not change.
+        const topics=p.levelDecision?.topics;
+        if(topics&&Array.isArray(topics.secondary)){
+          const gone=new Set(repairs.map(r=>r.joinedTitle).filter(t=>!nextScenes.some(g=>g.title===t)));
+          topics.secondary=topics.secondary.filter(t=>!gone.has(t));
+        }
+        p.boundaryRepairs=[...(p.boundaryRepairs||[]),...repairs];
+        const indexAfter=h=>h.index+h[0].length;
+        // Rebuild only bodies 1 and 3; sections 2,4,5 and level header are
+        // retained byte for byte. Same original sentences, no spelling edits.
+        const nextMD=markdown.slice(0,indexAfter(headings[0]))+'\n'+nextCore.body+'\n\n'+markdown.slice(headings[1].index,indexAfter(headings[2]))+'\n'+
+          (nextScenes.length?nextScenes.map(g=>'主題：'+g.title+'\n'+g.body).join('\n---\n')+'\n\n':'\n')+markdown.slice(headings[3].index);
+        return {markdown:nextMD,sourceProof:p,repairs};
+      }
+      function repairCurrentDialogueBoundaries(){
+        const proof=currentSourceProof,raw=els.notesInput.value.trim(),before=currentMarkdown;
+        if(!before||!proof||!proof.rawSource||proof.rawSource!==raw||lastAudit?.rawMode||currentAbortController){
+          showToast('請先載入與原稿相符的既有講義。未修改任何內容。',true);return;
+        }
+        const result=checkDialogueBoundaries(before,proof);
+        if(!result.repairs.length){showToast('沒有可安全合併的原稿對話邊界，講義維持原樣。');return;}
+        const scope=lastAudit?.chartScope;
+        const items=loadHistory(),item=items.find(x=>x.markdown===before&&x.rawNote===raw&&x.sourceProof?.version===1&&
+          x.sourceProof.rawSource===raw&&!!x.sourceProof.localOnly===!!proof.localOnly&&
+          (x.sourceProof.replay?.model||'')===(proof.replay?.model||'')&&(x.sourceProof.replay?.focus||'')===(proof.replay?.focus||''));
+        let saved=false;
+        if(item){item.markdown=result.markdown;item.sourceProof=result.sourceProof;try{localStorage.setItem(STORAGE_KEYS.history,JSON.stringify(items));saved=true;}catch{}}
+        displayOutput(result.markdown,result.sourceProof);
+        runLocalAudit(raw,result.markdown,false,scope);refreshReplayButton();renderHistoryBadge();
+        showToast('已核對並合併 '+result.repairs.length+' 處相鄰原稿對話；其他模組保持原樣，未呼叫 AI。'+(saved?'':'未能同步本機歷史紀錄。'));
+      }
+
       function finishSourceResult(result,request){
+        // For AI results only, automatically verify newly generated core
+        // boundary before persisting. Local teacher-selected core remains
+        // untouched unless teacher explicitly invokes the recheck button.
+        if(!result.sourceProof.localOnly&&!request.failedResponse){
+          const checked=checkDialogueBoundaries(result.markdown,result.sourceProof);
+          if(checked.repairs.length)result={...result,markdown:checked.markdown,sourceProof:checked.sourceProof,warnings:[...result.warnings,'已依原稿問答承接合併 '+checked.repairs.length+' 處對話邊界；其他模組不變']};
+        }
+
         const cleaned=result.markdown;
         if(!result.sourceProof.localOnly&&referenceFingerprint)result.sourceProof.replay={version:referenceFingerprint,model:request.model,focus:request.emphasisRaw};
         displayOutput(cleaned,result.sourceProof);
@@ -6367,6 +6509,7 @@ END OF TERMS AND CONDITIONS
         });
       });
 
+      document.getElementById('btnRepairDialogue').addEventListener('click',repairCurrentDialogueBoundaries);
       els.btnCopyMd.addEventListener('click', async () => {
         if (!currentMarkdown) return;
         try { await navigator.clipboard.writeText(currentMarkdown); showToast('已複製純淨 Markdown 講義！'); }
