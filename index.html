@@ -1832,7 +1832,8 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         charMap: new Map(),
         maxWordLen: 1,
         ready: false,
-        supplemental: emptySupplementalDb()
+        supplemental: emptySupplementalDb(),
+        competency: emptyCompetencyDb()
       };
 
       const els = {
@@ -2184,6 +2185,78 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         els.dbStatusText.textContent=mainStatus+' | '+results.map(x=>x.report).join(' | ');
       }
 
+      // Official capability evidence is a seventh independent reference table.
+      // It is not a grading formula and does not change analysis in this batch.
+      function emptyCompetencyDb(){
+        return {source:null,levels:[],byLevel:new Map(),byId:new Map(),bySkill:new Map(),ready:false};
+      }
+      function parseCompetencyIndicators(data){
+        const skillKeys=['L','S','R','W','T'];
+        const expected={L:28,S:33,R:23,W:20,T:15};
+        if(data?.schemaVersion!==1||data.kind!=='competency-indicators'||
+          data.source?.recordCount!==119||data.source?.levelCount!==7||
+          !data.source?.title||!data.source?.reference||!data.source?.documentUrl||
+          !Array.isArray(data.records)||data.records.length!==7)
+          throw Error('資料版本或筆數不符');
+        const result=emptyCompetencyDb();
+        result.source=data.source;result.levels=data.records;
+        let goals=0;
+        for(let n=1;n<=7;n++){
+          const row=data.records[n-1];
+          if(row?.level!==n||!row.overall?.text||!row.officialLevelUrl||
+            !Number.isInteger(row.overall.guidePage)||!row.skills)
+            throw Error('七級描述資料不完整');
+          result.byLevel.set(n,row);
+          for(const skill of skillKeys){
+            const group=row.skills[skill];
+            if(!group||!Array.isArray(group.indicators))
+              throw Error('能力指標欄位不完整');
+            if(skill==='T'&&n<=2){
+              if(group.description!==null||group.indicators.length!==0||group.officialNotSpecified!==true)
+                throw Error('官方第1、2級未設翻譯指標');
+              continue;
+            }
+            if(typeof group.description!=='string'||!group.description.trim()||
+              !Number.isInteger(group.guidePage)||!group.indicators.length)
+              throw Error('能力描述不完整');
+            goals++;
+            const rows=result.bySkill.get(skill)||[];
+            for(let i=0;i<group.indicators.length;i++){
+              const item=group.indicators[i],id=skill+'-'+n+'-'+(i+1);
+              if(item?.id!==id||!item.text?.trim()||!Number.isInteger(item.guidePage)||result.byId.has(id))
+                throw Error('能力指標編號或內容不符');
+              const indexed={...item,level:n,skill,officialLevelUrl:row.officialLevelUrl};
+              result.byId.set(id,indexed);rows.push(indexed);
+            }
+            result.bySkill.set(skill,rows);
+          }
+        }
+        if(result.byId.size!==119||goals!==33||
+          skillKeys.some(k=>result.bySkill.get(k)?.length!==expected[k]))
+          throw Error('能力指標或能力描述筆數不符');
+        result.ready=true;
+        return result;
+      }
+      function lookupCompetencyIndicator(id){
+        const key=String(id??'').normalize('NFKC').trim().toUpperCase();
+        return {source:db.competency.source,record:db.competency.byId.get(key)||null};
+      }
+      function lookupCompetencyLevel(level,skill=null){
+        const record=db.competency.byLevel.get(Number(level))||null;
+        return {source:db.competency.source,record:skill==null?record:record?.skills[String(skill).toUpperCase()]||null};
+      }
+      async function loadCompetencyIndicators(status){
+        db.competency=emptyCompetencyDb();
+        try{
+          const res=await fetch(`./tbcl-competency-indicators.json?v=${Date.now()}`,{cache:'no-store'});
+          if(!res.ok)throw Error('HTTP '+res.status);
+          db.competency=parseCompetencyIndicators(await res.json());
+          els.dbStatusText.textContent=status+' | 能力指標:'+db.competency.byId.size+'筆（7級）';
+        }catch(err){
+          els.dbStatusText.textContent=status+' | 能力指標:未載入（'+String(err.message||err)+'）';
+        }
+      }
+
       async function loadLocalDatabases() {
         const targets = [
           ['vocab', './tbcl-vocab-2026.json'],
@@ -2255,6 +2328,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         // Supplementary references load independently; a failure must not
         // disable the already working primary database or AI workflow.
         await loadSupplementalDatabases(els.dbStatusText.textContent);
+        await loadCompetencyIndicators(els.dbStatusText.textContent);
       }
 
       function levelRank(str = '') {

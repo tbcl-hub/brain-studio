@@ -1,0 +1,1131 @@
+{
+  "schemaVersion": 1,
+  "kind": "competency-indicators",
+  "source": {
+    "publisher": "國家教育研究院",
+    "title": "華語文能力基準應用參考指引",
+    "authors": [
+      "吳欣儒",
+      "林慶隆（通訊作者）",
+      "白明弘",
+      "何莉玉",
+      "王冠孺",
+      "陳沛璇",
+      "許鈞惟",
+      "吳鑑城",
+      "李詩敏",
+      "丁彥平"
+    ],
+    "edition": "112年10月出版",
+    "license": "CC BY-ND（姓名標示-禁止改作；國教院文件下載頁公告）",
+    "reference": "https://coct.naer.edu.tw/page.jsp?ID=41",
+    "documentUrl": "https://coct.naer.edu.tw/file/files/%E8%8F%AF%E8%AA%9E%E6%96%87%E8%83%BD%E5%8A%9B%E5%9F%BA%E6%BA%96%E6%87%89%E7%94%A8%E5%8F%83%E8%80%83%E6%8C%87%E5%BC%95%28PDF%29.pdf",
+    "documentSha256": "80f49b181d42a56d32a859bc1bf99055de53a32205a08e6e088a934d60af74b5",
+    "guidePages": "12–23（PDF第26–37頁）",
+    "recordCount": 119,
+    "levelCount": 7,
+    "overallDescriptionCount": 7,
+    "skillDescriptionCount": 33,
+    "skillIndicatorCounts": {
+      "L": 28,
+      "S": 33,
+      "R": 23,
+      "W": 20,
+      "T": 15
+    },
+    "scope": "七級整體表現及聽、說、讀、寫、譯；翻譯指標僅第3–7級",
+    "formatNote": "摘錄授權指引原表內容，僅移除排版換行並轉為JSON；與官方級別網頁核對，標點差異保留指引原文。未改寫、未新增能力指標。",
+    "webPunctuationDifferenceIds": [
+      "T-3-2",
+      "L-4-4",
+      "W description level 6"
+    ]
+  },
+  "records": [
+    {
+      "level": 1,
+      "band": "基礎",
+      "overall": {
+        "text": "能理解並運用與個人生活相關的簡單字詞。",
+        "guidePage": 12,
+        "pdfPage": 26
+      },
+      "skills": {
+        "L": {
+          "label": "聽",
+          "description": "能聽懂以簡單字詞表達之個人生活相關訊息。",
+          "guidePage": 13,
+          "pdfPage": 27,
+          "indicators": [
+            {
+              "id": "L-1-1",
+              "text": "能聽懂簡單的數量名稱（數字、價錢、時間）。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-1-2",
+              "text": "能聽懂以簡單字詞介紹的個人相關資訊（國籍、住址、學經歷、家庭狀況）。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-1-3",
+              "text": "能聽懂生活常用的簡單詞彙及短語（打招呼、謝謝、對不起）。",
+              "guidePage": 13,
+              "pdfPage": 27
+            }
+          ]
+        },
+        "S": {
+          "label": "說",
+          "description": "能以簡單字詞表達與介紹個人的相關訊息。",
+          "guidePage": 15,
+          "pdfPage": 29,
+          "indicators": [
+            {
+              "id": "S-1-1",
+              "text": "能說出簡單的數量名稱（數字、價錢、時間）。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-1-2",
+              "text": "能以簡單字詞描述自己的特徵（五官、體型、穿著）及介紹個人相關資訊（國籍、住址、學經歷、家庭狀況）。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-1-3",
+              "text": "能以簡單的字詞表達社交問候和感謝。",
+              "guidePage": 15,
+              "pdfPage": 29
+            }
+          ]
+        },
+        "R": {
+          "label": "讀",
+          "description": "能讀懂與個人生活相關的簡單字詞與指示。",
+          "guidePage": 18,
+          "pdfPage": 32,
+          "indicators": [
+            {
+              "id": "R-1-1",
+              "text": "能讀懂簡單的數量名稱（數字、價錢、時間）。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-1-2",
+              "text": "能讀懂個人相關的簡單字詞（國籍、住址、學經歷、家庭狀況）。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-1-3",
+              "text": "能讀懂社交的問候語與感謝語（請、謝謝、對不起）。",
+              "guidePage": 18,
+              "pdfPage": 32
+            }
+          ]
+        },
+        "W": {
+          "label": "寫",
+          "description": "能以簡單字詞寫出與個人生活有關描述與說明。",
+          "guidePage": 20,
+          "pdfPage": 34,
+          "indicators": [
+            {
+              "id": "W-1-1",
+              "text": "能摹寫簡單的字詞。",
+              "guidePage": 20,
+              "pdfPage": 34
+            },
+            {
+              "id": "W-1-2",
+              "text": "能書寫簡單的數量名稱（數字、價錢、時間）、姓名、國籍等常見的表格內容。",
+              "guidePage": 20,
+              "pdfPage": 34
+            }
+          ]
+        },
+        "T": {
+          "label": "譯",
+          "description": null,
+          "guidePage": null,
+          "pdfPage": null,
+          "indicators": [],
+          "officialNotSpecified": true
+        }
+      },
+      "officialLevelUrl": "https://coct.naer.edu.tw/page.jsp?ID=11",
+      "officialCrosscheckUrl": "https://bcoct.naer.edu.tw/TBCL/level_1.md"
+    },
+    {
+      "level": 2,
+      "band": "基礎",
+      "overall": {
+        "text": "能理解與個人及日常生活有關的字詞、短語及短句。能運用簡單字詞與句子與他人交流。",
+        "guidePage": 12,
+        "pdfPage": 26
+      },
+      "skills": {
+        "L": {
+          "label": "聽",
+          "description": "能在語速緩慢、內容清晰的情況下，聽懂對話、指示、視聽媒體之簡單字詞、短語及短句。",
+          "guidePage": 13,
+          "pdfPage": 27,
+          "indicators": [
+            {
+              "id": "L-2-1",
+              "text": "能在語速緩慢、內容清晰的情況下，聽懂以短語及短句陳述之個人相關問題。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-2-2",
+              "text": "能在語速緩慢、內容清晰的情況下，聽懂以短語及短句之宣布與指示。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-2-3",
+              "text": "能在語速緩慢、內容清晰的情況下，聽懂以短語及短句陳述之日常生活訊息。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-2-4",
+              "text": "能在語速緩慢、內容清晰的情況下，聽懂視聽媒體之簡單字詞、短語及短句。",
+              "guidePage": 13,
+              "pdfPage": 27
+            }
+          ]
+        },
+        "S": {
+          "label": "說",
+          "description": "能以簡單字詞和有限句子說出或回應與個人及日常生活有關的訊息。",
+          "guidePage": 15,
+          "pdfPage": 29,
+          "indicators": [
+            {
+              "id": "S-2-1",
+              "text": "能以簡單的字詞和有限的句子表達問候和感謝。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-2-2",
+              "text": "能以簡單的字詞和有限的句子介紹自己或朋友的個性與興趣，及與他人互動交談。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-2-3",
+              "text": "能以簡單的字詞和有限的句子描述自己的居住環境及做的事情。",
+              "guidePage": 15,
+              "pdfPage": 29
+            }
+          ]
+        },
+        "R": {
+          "label": "讀",
+          "description": "能讀懂以簡單句子描述的與個人相關的訊息與指示。",
+          "guidePage": 18,
+          "pdfPage": 32,
+          "indicators": [
+            {
+              "id": "R-2-1",
+              "text": "能讀懂以短語或短句描寫的個人相關訊息與指示。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-2-2",
+              "text": "能讀懂生活場域中的短語或短句指示（街道、飯館、火車站的路牌和指示標誌）。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-2-3",
+              "text": "能讀懂以短語或短句呈現的學習訊息。",
+              "guidePage": 18,
+              "pdfPage": 32
+            }
+          ]
+        },
+        "W": {
+          "label": "寫",
+          "description": "能以簡單字詞和有限句子寫出與個人有關的訊息和留言。",
+          "guidePage": 20,
+          "pdfPage": 34,
+          "indicators": [
+            {
+              "id": "W-2-1",
+              "text": "能以簡單的字詞、短語或短句寫出與個人相關的基本訊息。",
+              "guidePage": 20,
+              "pdfPage": 34
+            },
+            {
+              "id": "W-2-2",
+              "text": "能以簡單的字詞、短語或短句介紹個人的興趣或愛好。",
+              "guidePage": 20,
+              "pdfPage": 34
+            },
+            {
+              "id": "W-2-3",
+              "text": "能以簡單的字詞、短語或短句介紹自己的家庭。",
+              "guidePage": 20,
+              "pdfPage": 34
+            }
+          ]
+        },
+        "T": {
+          "label": "譯",
+          "description": null,
+          "guidePage": null,
+          "pdfPage": null,
+          "indicators": [],
+          "officialNotSpecified": true
+        }
+      },
+      "officialLevelUrl": "https://coct.naer.edu.tw/page.jsp?ID=12",
+      "officialCrosscheckUrl": "https://bcoct.naer.edu.tw/TBCL/level_2.md"
+    },
+    {
+      "level": 3,
+      "band": "基礎",
+      "overall": {
+        "text": "能理解公共、學校及職場等周遭場域的簡短對話、討論與指示。能以簡單完整的句子敘述經歷，與人進行對話及簡單討論。",
+        "guidePage": 12,
+        "pdfPage": 26
+      },
+      "skills": {
+        "L": {
+          "label": "聽",
+          "description": "能在語速緩慢、內容清晰的情況下，聽懂以句子表達之對話、指示、非正式討論與視聽媒體之內容。",
+          "guidePage": 13,
+          "pdfPage": 27,
+          "indicators": [
+            {
+              "id": "L-3-1",
+              "text": "能在語速緩慢、內容清晰的情況下，聽懂以句子或簡短段落表達之熟悉主題的對話。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-3-2",
+              "text": "能在語速緩慢、內容清晰的情況下，聽懂以句子或簡短段落敘述的通知或指示。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-3-3",
+              "text": "能在語速緩慢、內容清晰的情況下，大致聽懂視聽媒體報導的事件。",
+              "guidePage": 13,
+              "pdfPage": 27
+            },
+            {
+              "id": "L-3-4",
+              "text": "能在語速緩慢、內容清晰的情況下，聽懂以句子或簡短段落所表達之熟悉主題的非正式討論。",
+              "guidePage": 13,
+              "pdfPage": 27
+            }
+          ]
+        },
+        "S": {
+          "label": "說",
+          "description": "能以簡單完整的句子說出與個人周遭場域有關的經歷，進行對話及有限討論。",
+          "guidePage": 15,
+          "pdfPage": 29,
+          "indicators": [
+            {
+              "id": "S-3-1",
+              "text": "能以簡單完整句子介紹與個人周遭場域有關的人、地點、事物和活動。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-3-2",
+              "text": "能以簡單完整的句子敘述自己的經歷、感受和回應。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-3-3",
+              "text": "能以簡單完整的句子說明預先準備的內容。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-3-4",
+              "text": "能以簡單完整的句子根據他人問題提出個人需求。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-3-5",
+              "text": "能以簡單完整的句子進行社交談話並做出回應。",
+              "guidePage": 15,
+              "pdfPage": 29
+            },
+            {
+              "id": "S-3-6",
+              "text": "能以簡單完整的句子就熟悉、感興趣的日常生活主題提出想法或建議。",
+              "guidePage": 15,
+              "pdfPage": 29
+            }
+          ]
+        },
+        "R": {
+          "label": "讀",
+          "description": "能理解以句子及簡短段落呈現與個人周遭場域有關的敘述及指示。",
+          "guidePage": 18,
+          "pdfPage": 32,
+          "indicators": [
+            {
+              "id": "R-3-1",
+              "text": "能理解以完整句子或簡短段落所書寫的私人信件。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-3-2",
+              "text": "能讀懂公共場合中以句子或簡短段落呈現之常用設施的操作與指示（如何用機器買票）。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-3-3",
+              "text": "能從句子或簡短段落之書面資料理解基本訊息（宣傳單、菜單、廣告、佈告欄或海報上的時間、地點或聯繫方式）。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-3-4",
+              "text": "能理解以完整句子或簡短段落所呈現有關學習或工作的敘述。",
+              "guidePage": 18,
+              "pdfPage": 32
+            }
+          ]
+        },
+        "W": {
+          "label": "寫",
+          "description": "能以簡單完整的句子寫出或回覆與個人周遭場域有關的訊息。",
+          "guidePage": 20,
+          "pdfPage": 34,
+          "indicators": [
+            {
+              "id": "W-3-1",
+              "text": "能以簡單完整的句子寫出簡短的信件內容（感謝、道歉、祝賀、道別）。",
+              "guidePage": 20,
+              "pdfPage": 34
+            },
+            {
+              "id": "W-3-2",
+              "text": "能以簡單完整的句子記錄簡短的電話留言。",
+              "guidePage": 20,
+              "pdfPage": 34
+            },
+            {
+              "id": "W-3-3",
+              "text": "能以簡單完整的句子寫出、回覆與個人周遭場域有關的提問。",
+              "guidePage": 20,
+              "pdfPage": 34
+            }
+          ]
+        },
+        "T": {
+          "label": "譯",
+          "description": "能以字詞與短句翻譯個人相關的訊息。",
+          "guidePage": 22,
+          "pdfPage": 36,
+          "indicators": [
+            {
+              "id": "T-3-1",
+              "text": "能以字詞與短句翻譯基本社交用語，如：問候和感謝。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-3-2",
+              "text": "能以字詞與短句翻譯自我介紹的內容，如他人的個性與興趣。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-3-3",
+              "text": "能以字詞與短句翻譯他人對生活或工作內容的描述。",
+              "guidePage": 22,
+              "pdfPage": 36
+            }
+          ]
+        }
+      },
+      "officialLevelUrl": "https://coct.naer.edu.tw/page.jsp?ID=13",
+      "officialCrosscheckUrl": "https://bcoct.naer.edu.tw/TBCL/level_3.md"
+    },
+    {
+      "level": 4,
+      "band": "進階",
+      "overall": {
+        "text": "面對周遭場域，能理解較長段落、熟悉主題的對話、演說、討論及視聽媒體的內容。能以連貫句群表達情感與觀點，進行討論與演說。",
+        "guidePage": 12,
+        "pdfPage": 26
+      },
+      "skills": {
+        "L": {
+          "label": "聽",
+          "description": "能聽懂周遭場域中，以較長段落表達之熟悉主題的對話、演說、討論及視聽媒體的主要內容。",
+          "guidePage": 14,
+          "pdfPage": 28,
+          "indicators": [
+            {
+              "id": "L-4-1",
+              "text": "能聽懂較長段落的對話之主要訊息與特定細節。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-4-2",
+              "text": "能聽懂並掌握以較長段落陳述的說明、指示及熟悉主題演說的重點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-4-3",
+              "text": "能聽懂並掌握以較長段落呈現之感興趣視聽節目之內容重點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-4-4",
+              "text": "能聽懂以較長段落表達的熟悉主題、非正式討論之觀點。.",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-4-5",
+              "text": "能聽懂以較長段落表達的熟悉主題、正式討論之觀點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            }
+          ]
+        },
+        "S": {
+          "label": "說",
+          "description": "能以連貫句群就周遭場域的熟悉主題敘述個人情感、經驗或觀點，並進行對話、觀點論述、演說及討論。",
+          "guidePage": 16,
+          "pdfPage": 30,
+          "indicators": [
+            {
+              "id": "S-4-1",
+              "text": "能以連貫的句群敘述經歷、感受、理想或願景。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-4-2",
+              "text": "能以連貫的句群對熟悉的話題即興發表看法，並與他人交談。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-4-3",
+              "text": "能以連貫的句群，對聽眾表達觀點，並回答簡單的問題。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-4-4",
+              "text": "能以連貫的句群清楚敘述一本書或電影的情節。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-4-5",
+              "text": "能以連貫的句群說明自己的觀點、計畫及預計採取的行動。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-4-6",
+              "text": "能以連貫的句群，就熟悉的主題表達贊同或反對的意見與理由。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-4-7",
+              "text": "能以連貫性的句群參與自己熟悉的專業領域之正式討論，並陳述觀點。",
+              "guidePage": 16,
+              "pdfPage": 30
+            }
+          ]
+        },
+        "R": {
+          "label": "讀",
+          "description": "能理解以段落呈現之文章所傳達的情感及主要觀點。",
+          "guidePage": 18,
+          "pdfPage": 32,
+          "indicators": [
+            {
+              "id": "R-4-1",
+              "text": "能理解以段落陳述的事件與感情（信件、公告、通知）。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-4-2",
+              "text": "能理解常見書面資料（宣傳冊子和簡短的文件）的相關訊息。",
+              "guidePage": 18,
+              "pdfPage": 32
+            },
+            {
+              "id": "R-4-3",
+              "text": "能理解以段落呈現之文章所傳達的主要觀點與結論。",
+              "guidePage": 18,
+              "pdfPage": 32
+            }
+          ]
+        },
+        "W": {
+          "label": "寫",
+          "description": "能以連貫句群表達個人感興趣的主題內容。",
+          "guidePage": 20,
+          "pdfPage": 34,
+          "indicators": [
+            {
+              "id": "W-4-1",
+              "text": "能以連貫性的句群，清楚地表達個人的情感、經驗。",
+              "guidePage": 20,
+              "pdfPage": 34
+            },
+            {
+              "id": "W-4-2",
+              "text": "能以連貫性的句群，清楚地寫出影音或文章內容的訊息大意。",
+              "guidePage": 20,
+              "pdfPage": 34
+            },
+            {
+              "id": "W-4-3",
+              "text": "能以連貫性的句群，就公共、學校或教育場域的熟悉主題，清楚的寫出自己的看法與觀點。",
+              "guidePage": 20,
+              "pdfPage": 34
+            }
+          ]
+        },
+        "T": {
+          "label": "譯",
+          "description": "能以簡單完整的句子，翻譯個人相關與日常生活訊息。譯句所呈現的訊息與原文接近，句子陳述大致清楚明白。",
+          "guidePage": 22,
+          "pdfPage": 36,
+          "indicators": [
+            {
+              "id": "T-4-1",
+              "text": "能以簡單完整的句子翻譯與周遭場域有關的社交活動內容。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-4-2",
+              "text": "能以簡單完整的句子翻譯簡短的信件內容（感謝、道歉、祝賀、道別）。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-4-3",
+              "text": "能以簡單完整的句子翻譯簡短的電話留言或告示內容。",
+              "guidePage": 22,
+              "pdfPage": 36
+            }
+          ]
+        }
+      },
+      "officialLevelUrl": "https://coct.naer.edu.tw/page.jsp?ID=14",
+      "officialCrosscheckUrl": "https://bcoct.naer.edu.tw/TBCL/level_4.md"
+    },
+    {
+      "level": 5,
+      "band": "進階",
+      "overall": {
+        "text": "不論場域，能理解多樣主題篇章所表達的觀點。能以流暢的段落及有組織的篇章表達觀點、摘要、評論或創作。",
+        "guidePage": 12,
+        "pdfPage": 26
+      },
+      "skills": {
+        "L": {
+          "label": "聽",
+          "description": "能理解以流利話語表達之多樣主題、演說、討論與視聽媒體的內容、觀點與情感。",
+          "guidePage": 14,
+          "pdfPage": 28,
+          "indicators": [
+            {
+              "id": "L-5-1",
+              "text": "能理解長篇對話的多樣主題內容、觀點與情感。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-5-2",
+              "text": "能理解以流利話語陳述的多樣主題之訊息及演說的重點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-5-3",
+              "text": "能理解以流利話語呈現的電視新聞與訪談。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-5-4",
+              "text": "能理解以流利話語表達的多樣主題、非正式討論之內容、觀點與情感。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-5-5",
+              "text": "能理解以流利話語表達的多樣主題、正式討論之內容、觀點與情感。",
+              "guidePage": 14,
+              "pdfPage": 28
+            }
+          ]
+        },
+        "S": {
+          "label": "說",
+          "description": "能就廣泛場域的多樣主題清晰、流利且清楚地表達觀點、演說與聽眾互動、參與討論與評析。",
+          "guidePage": 16,
+          "pdfPage": 30,
+          "indicators": [
+            {
+              "id": "S-5-1",
+              "text": "能清晰流利地就多樣主題進行長篇完整的表達。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-5-2",
+              "text": "能清晰流利地就多樣主題，持續地進行長篇完整的交談。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-5-3",
+              "text": "能清晰流利地就多樣主題參與非正式討論，清楚表達觀點並提出建議。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-5-4",
+              "text": "能清晰流利地進行長篇完整的演說，就多樣主題表達觀點，提出支持或反對理由，並能適切地回應問題。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-5-5",
+              "text": "能清晰流利地就多樣主題做出有邏輯、有組織的長篇完整表述。",
+              "guidePage": 16,
+              "pdfPage": 30
+            },
+            {
+              "id": "S-5-6",
+              "text": "能清晰流利地就多樣主題，進行長篇完整的正式討論，闡述辯護自己的觀點，並回應他人的意見。",
+              "guidePage": 16,
+              "pdfPage": 30
+            }
+          ]
+        },
+        "R": {
+          "label": "讀",
+          "description": "能理解結構完整、多樣主題之篇章所表達的觀點，並統整及摘要。",
+          "guidePage": 19,
+          "pdfPage": 33,
+          "indicators": [
+            {
+              "id": "R-5-1",
+              "text": "能歸納整理一篇文章裡不同段落的訊息，或不同文章裡的各種訊息。",
+              "guidePage": 19,
+              "pdfPage": 33
+            },
+            {
+              "id": "R-5-2",
+              "text": "能理解並統整多樣主題篇章所陳述的主要觀點、比較觀點。",
+              "guidePage": 19,
+              "pdfPage": 33
+            },
+            {
+              "id": "R-5-3",
+              "text": "閱讀稍有難度的段落，能運用不同的閱讀策略（推論、跳讀、查詢）。",
+              "guidePage": 19,
+              "pdfPage": 33
+            },
+            {
+              "id": "R-5-4",
+              "text": "能理解、摘要、推論多樣主題篇章所陳述的觀點與作者立場。",
+              "guidePage": 19,
+              "pdfPage": 33
+            }
+          ]
+        },
+        "W": {
+          "label": "寫",
+          "description": "能以流暢的段落及有組織的篇章，在廣泛場域，就複雜主題表達觀點、摘要、評論或創作。",
+          "guidePage": 21,
+          "pdfPage": 35,
+          "indicators": [
+            {
+              "id": "W-5-1",
+              "text": "能以流暢的段落及有組織的篇章，針對多樣主題，陳述觀點或摘要重點。",
+              "guidePage": 21,
+              "pdfPage": 35
+            },
+            {
+              "id": "W-5-2",
+              "text": "能以流暢的段落及有組織的篇章，針對多樣主題，有條理且切題地表達評論。",
+              "guidePage": 21,
+              "pdfPage": 35
+            },
+            {
+              "id": "W-5-3",
+              "text": "能以流暢的段落及有組織的篇章，就熟悉的主題，進行連貫且切題的創作。",
+              "guidePage": 21,
+              "pdfPage": 35
+            }
+          ]
+        },
+        "T": {
+          "label": "譯",
+          "description": "能以句群翻譯個人熟悉的主題，譯句與原文非常接近，句子陳述清楚，順暢。",
+          "guidePage": 22,
+          "pdfPage": 36,
+          "indicators": [
+            {
+              "id": "T-5-1",
+              "text": "能以句群翻譯熟悉主題的資料。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-5-2",
+              "text": "能以句群概要的翻譯書面或多媒體資料內容。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-5-3",
+              "text": "能以句群翻譯他人的觀點、活動與計畫內容。",
+              "guidePage": 22,
+              "pdfPage": 36
+            }
+          ]
+        }
+      },
+      "officialLevelUrl": "https://coct.naer.edu.tw/page.jsp?ID=15",
+      "officialCrosscheckUrl": "https://bcoct.naer.edu.tw/TBCL/level_5.md"
+    },
+    {
+      "level": 6,
+      "band": "精熟",
+      "overall": {
+        "text": "不論場域，能理解不同形式、多樣主題篇章的觀點及隱含的意義。能以書面語及結構完整的篇章，精確表達觀點、摘要、評論或創作。",
+        "guidePage": 12,
+        "pdfPage": 26
+      },
+      "skills": {
+        "L": {
+          "label": "聽",
+          "description": "能理解以不同形式表達之各種主題的內容、觀點與情感。",
+          "guidePage": 14,
+          "pdfPage": 28,
+          "indicators": [
+            {
+              "id": "L-6-1",
+              "text": "能理解各種主題對話的幽默、反諷與嘲諷等隱含意義。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-6-2",
+              "text": "能理解以流利的話語及俚語或慣用語呈現的各種主題視聽節目內容。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-6-3",
+              "text": "能理解以流利話語所表達的各種主題之敘述及專業演說的重點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-6-4",
+              "text": "能理解以流利話語表達的各種主題討論之觀點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            }
+          ]
+        },
+        "S": {
+          "label": "說",
+          "description": "能就各種主題清晰、流利且精準地敘述觀點、演說與聽眾互動、參與討論與評論。",
+          "guidePage": 17,
+          "pdfPage": 31,
+          "indicators": [
+            {
+              "id": "S-6-1",
+              "text": "能以清晰流利話語，運用溝通技巧，就各種主題適切表達情感。",
+              "guidePage": 17,
+              "pdfPage": 31
+            },
+            {
+              "id": "S-6-2",
+              "text": "能清晰流利地進行長篇完整的演說，就各種主題有條理、嚴謹地表達觀點，引例證闡述，並能處理觀點不同的問題。",
+              "guidePage": 17,
+              "pdfPage": 31
+            },
+            {
+              "id": "S-6-3",
+              "text": "能清晰流利地進行長篇完整的表達，就各種主題進行有組織、有邏輯且切題的論述。",
+              "guidePage": 17,
+              "pdfPage": 31
+            },
+            {
+              "id": "S-6-4",
+              "text": "能清晰流利地參與各種主題的討論與辯論，明確地闡述觀點與立場，切題地評析並回應他人的評論。",
+              "guidePage": 17,
+              "pdfPage": 31
+            }
+          ]
+        },
+        "R": {
+          "label": "讀",
+          "description": "能理解多樣主題所表達的觀點及隱含意義。",
+          "guidePage": 19,
+          "pdfPage": 33,
+          "indicators": [
+            {
+              "id": "R-6-1",
+              "text": "能理解多樣主題的文章，並推論文中角色的態度及觀點。",
+              "guidePage": 19,
+              "pdfPage": 33
+            },
+            {
+              "id": "R-6-2",
+              "text": "能理解多樣主題篇章所陳述的主要觀點、評論與隱含意義。",
+              "guidePage": 19,
+              "pdfPage": 33
+            },
+            {
+              "id": "R-6-3",
+              "text": "能理解具有難度的長篇，並運用策略處理無法理解之處。",
+              "guidePage": 19,
+              "pdfPage": 33
+            }
+          ]
+        },
+        "W": {
+          "label": "寫",
+          "description": "能以書面語及結構完整的篇章就各種主題精確表達觀點、評論或創作。",
+          "guidePage": 21,
+          "pdfPage": 35,
+          "indicators": [
+            {
+              "id": "W-6-1",
+              "text": "能以書面語及結構完整的篇章，就各種主題，寫出有條理且切題的評論或創作。",
+              "guidePage": 21,
+              "pdfPage": 35
+            },
+            {
+              "id": "W-6-2",
+              "text": "能以書面語及結構完整的篇章，撰寫論據清楚的論文或報告。",
+              "guidePage": 21,
+              "pdfPage": 35
+            },
+            {
+              "id": "W-6-3",
+              "text": "能以書面語及結構完整的篇章，針對某一特定觀點，清楚表達支持或反對的理由，且論據嚴謹。",
+              "guidePage": 21,
+              "pdfPage": 35
+            }
+          ]
+        },
+        "T": {
+          "label": "譯",
+          "description": "能以連貫的段落翻譯多樣主題的資料。譯句通順且訊息完整，口語陳述清晰流暢。",
+          "guidePage": 22,
+          "pdfPage": 36,
+          "indicators": [
+            {
+              "id": "T-6-1",
+              "text": "能以連貫的段落翻譯多樣主題的資料。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-6-2",
+              "text": "能以連貫的段落概要的翻譯書面或多媒體資料內容。",
+              "guidePage": 22,
+              "pdfPage": 36
+            },
+            {
+              "id": "T-6-3",
+              "text": "能以連貫的段落翻譯他人的觀點、活動與計畫內容。",
+              "guidePage": 22,
+              "pdfPage": 36
+            }
+          ]
+        }
+      },
+      "officialLevelUrl": "https://coct.naer.edu.tw/page.jsp?ID=16",
+      "officialCrosscheckUrl": "https://bcoct.naer.edu.tw/TBCL/level_6.md"
+    },
+    {
+      "level": 7,
+      "band": "精熟",
+      "overall": {
+        "text": "能理解複雜主題內容與專業領域的觀點。能精準表達觀點、評論及創作。",
+        "guidePage": 12,
+        "pdfPage": 26
+      },
+      "skills": {
+        "L": {
+          "label": "聽",
+          "description": "能理解以較快語速、不同腔調所表達之複雜主題的內容、觀點與情感。",
+          "guidePage": 14,
+          "pdfPage": 28,
+          "indicators": [
+            {
+              "id": "L-7-1",
+              "text": "能理解以流利話語所表達的複雜主題之敘述及專業演說的重點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-7-2",
+              "text": "能理解新聞、時事報導、紀錄片等不同類型的視聽節目內容，並能辨別說話者的立場。",
+              "guidePage": 14,
+              "pdfPage": 28
+            },
+            {
+              "id": "L-7-3",
+              "text": "能歸納以較快語速或不同腔調之話語中所表達的複雜主題及其討論之觀點。",
+              "guidePage": 14,
+              "pdfPage": 28
+            }
+          ]
+        },
+        "S": {
+          "label": "說",
+          "description": "能就複雜主題清晰、流利且精準地論述觀點、演說、討論與評論。",
+          "guidePage": 17,
+          "pdfPage": 31,
+          "indicators": [
+            {
+              "id": "S-7-1",
+              "text": "能清晰流利地參與複雜主題的非正式討論與辯論，精準地表達觀點與評論。",
+              "guidePage": 17,
+              "pdfPage": 31
+            },
+            {
+              "id": "S-7-2",
+              "text": "能清晰流利地進行長篇完整的演說，就複雜主題表達觀點，並根據聽眾特性調整談話內容、回覆複雜具挑戰性的問題。",
+              "guidePage": 17,
+              "pdfPage": 31
+            },
+            {
+              "id": "S-7-3",
+              "text": "能清晰流利地就複雜主題進行有組織、有邏輯且切題的論述。",
+              "guidePage": 17,
+              "pdfPage": 31
+            },
+            {
+              "id": "S-7-4",
+              "text": "能清晰流利地參與各種複雜主題的討論與辯論，精準地、有說服力地闡述觀點，流暢切題地回應評論。",
+              "guidePage": 17,
+              "pdfPage": 31
+            }
+          ]
+        },
+        "R": {
+          "label": "讀",
+          "description": "能理解專業領域及複雜主題之篇章所表達觀點、評論及寫作風格。",
+          "guidePage": 19,
+          "pdfPage": 33,
+          "indicators": [
+            {
+              "id": "R-7-1",
+              "text": "能理解複雜主題或題材廣泛的篇章，辨別細節，包括文中人物的態度、明示或暗示的觀點。",
+              "guidePage": 19,
+              "pdfPage": 33
+            },
+            {
+              "id": "R-7-2",
+              "text": "能理解學術或專業領域及各種複雜主題的篇章，賞析風格的細微差異，理解明示含義與言外之意。",
+              "guidePage": 19,
+              "pdfPage": 33
+            },
+            {
+              "id": "R-7-3",
+              "text": "能理解抽象、結構複雜的特殊文本，推論作者立場、寫作風格與文章的言外之意。",
+              "guidePage": 19,
+              "pdfPage": 33
+            }
+          ]
+        },
+        "W": {
+          "label": "寫",
+          "description": "能精確地運用熟語，並就複雜主題，精準表達觀點、評論及創作出結構完整的篇章。",
+          "guidePage": 21,
+          "pdfPage": 35,
+          "indicators": [
+            {
+              "id": "W-7-1",
+              "text": "能精確地運用熟語，對各種複雜的閱聽材料，寫出論據精確、結構完整的觀點或評論。",
+              "guidePage": 21,
+              "pdfPage": 35
+            },
+            {
+              "id": "W-7-2",
+              "text": "能精確地運用熟語，針對學術或專業領域的複雜主題，寫出論文報告或創作結構完整的篇章。",
+              "guidePage": 21,
+              "pdfPage": 35
+            },
+            {
+              "id": "W-7-3",
+              "text": "能精確地運用熟語，針對複雜主題及讀者特性，調整表達方式，完整且有條理地創作結構完整的篇章。",
+              "guidePage": 21,
+              "pdfPage": 35
+            }
+          ]
+        },
+        "T": {
+          "label": "譯",
+          "description": "能以篇章翻譯各種主題的資料。譯句通順且訊息完整。",
+          "guidePage": 23,
+          "pdfPage": 37,
+          "indicators": [
+            {
+              "id": "T-7-1",
+              "text": "能以篇章翻譯各種主題的資料。",
+              "guidePage": 23,
+              "pdfPage": 37
+            },
+            {
+              "id": "T-7-2",
+              "text": "能以篇章翻譯書面或多媒體資料內容。",
+              "guidePage": 23,
+              "pdfPage": 37
+            },
+            {
+              "id": "T-7-3",
+              "text": "能以篇章翻譯他人的報告或評論。",
+              "guidePage": 23,
+              "pdfPage": 37
+            }
+          ]
+        }
+      },
+      "officialLevelUrl": "https://coct.naer.edu.tw/page.jsp?ID=17",
+      "officialCrosscheckUrl": "https://bcoct.naer.edu.tw/TBCL/level_7.md"
+    }
+  ]
+}
