@@ -989,17 +989,15 @@
     .handout-section-body p { margin: 0 0 10px; }
     .handout-section-body p:last-child { margin-bottom: 0; }
 
-    .vocab-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .vocab-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; }
     .vocab-chip {
       display: inline-block;
-      padding: 4px 12px;
-      background: #EAFBF4;
-      border: 1px solid #9BDFBF;
-      border-radius: 999px;
-      color: var(--navy);
+      padding: 0;
+      color: #4B4555;
       font-weight: 600;
       font-size: 0.96em;
     }
+    .vocab-chip:not(:last-child)::after { content: "、"; font-weight: 400; color: #615A6B; }
 
     .dialogue-topic {
       font-weight: 700;
@@ -1328,7 +1326,11 @@
     .handout-section.sec-dialogue .handout-section-title { background-color:#F4F0FF; border-left-color:#A084E8; color:#4A3285; }
     .handout-section.sec-grammar .handout-section-title { background-color:#FFFBEA; border-left-color:#FFCD57; color:#70530F; }
     .handout-section.sec-diag .handout-section-title { background-color:#FFF2F4; border-left-color:#FF7F8F; color:#A6273B; }
-    .vocab-chip { background-color:#EAFBF4; border-color:#9BDFBF; color:#1B6B47; }
+    .app-header { background-color:#746780; }
+    .app-header .brand-text h1 { color:#FFFFFF; }
+    .app-header .brand-text p { color:#F4EAFB; }
+    .workspace > .input-card > .card-header,
+    .workspace > .output-card > .card-header { background-color:#E8E0EE; }
     .dialogue-topic { background-color:#F4F0FF; border-color:#D8C7FF; color:#4A3285; }
     .turn-a .speaker-badge { background-color:#615A6B; color:#FFFFFF; }
     .turn-b .speaker-badge { background-color:#684A83; color:#FFFFFF; }
@@ -1348,11 +1350,11 @@
     .audit-card .chart-box details.chart-reading > summary::marker,
     .char-frequency-chart details.chart-method > summary::marker,
     #failedResponseDetails > summary::marker { color:#615A6B; }
-    #sourceProofPanel > summary, .audit-overview > summary { background-color:#615A6B; color:#FFFFFF; }
-    #sourceProofPanel > summary small { color:#F4EAFB; }
-    #sourceProofPanel > summary::marker, .audit-overview > summary::marker { color:#FFFFFF; }
-    #sourceProofPanel:not([open]), .audit-overview:not([open]) { background-color:#615A6B; border-color:#615A6B; }
-    #sourceProofPanel[open], .audit-overview[open] { background-color:#FFFFFF; border-color:#A89CC7; }
+    #sourceProofPanel > summary, .audit-overview > summary { background-color:#D6BE91; color:#4B4555; }
+    #sourceProofPanel > summary small { color:#4B4555; }
+    #sourceProofPanel > summary::marker, .audit-overview > summary::marker { color:#4B4555; }
+    #sourceProofPanel:not([open]), .audit-overview:not([open]) { background-color:#D6BE91; border-color:#B89962; }
+    #sourceProofPanel[open], .audit-overview[open] { background-color:#FFFFFF; border-color:#B89962; }
     /* Existing SVG geometry, labels and values remain exactly the same.
        Preserve the gold regression line independently of vocabulary bars. */
     #svgBar rect[fill="#c39a4b"] { fill:#56D0A0; }
