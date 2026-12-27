@@ -1284,7 +1284,7 @@
     .char-frequency-chart .legend-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: #1f3a56; opacity: .72; }
     .char-frequency-chart .legend-line { display: inline-block; vertical-align: middle; width: 26px; height: 3px; margin-right: 6px; background: #c39a4b; }
     .char-frequency-chart .chart-reading { padding: 12px 6px; border-top: 1px solid #d7cfbd; color: #2a333b; font-size: .95rem; line-height: 1.7; }
-    .char-frequency-chart .chart-reading h4 { margin: 0 0 6px; font-size: 1rem; color: #1f3a56; }
+    .char-frequency-chart .chart-reading summary { cursor: pointer; font-weight: 700; font-size: 1rem; color: #1f3a56; }
     .char-frequency-chart .chart-reading p { margin: 5px 0; }
     .char-frequency-chart .chart-reading ul { margin: 6px 0 0; padding-left: 1.35em; }
     .char-frequency-chart .chart-method { border-top: 1px solid #d7cfbd; padding: 11px 6px 2px; font-size: .9rem; line-height: 1.7; color: #2a333b; }
@@ -1430,10 +1430,10 @@
           </div>
           <details class="source-proof" id="sourceProofPanel">
             <summary>原文使用證明 <small id="sourceProofSummary">完成生成後顯示逐句來源與引用狀態</small></summary>
-            <p class="proof-hint">來源單元包含句子及教師筆記。正文引用按不重複的來源編號計算；單詞字面對照不算整句引用。證明對應最近載入或成功生成的教材。</p>
+            <p class="proof-hint">來源單元包含句子及教師筆記。已使用包含各模組的原句、筆記引用及詞彙字面對照；同一來源單元只計一次。其他模組的詞彙依字面及分詞邊界對照，不代表整句引用或語義相同。證明對應最近載入或成功生成的教材。</p>
             <label class="field-label" for="sourceProofFilter">檢視來源</label>
             <select class="proof-filter" id="sourceProofFilter">
-              <option value="all">全部</option><option value="used">已使用（句子或筆記引用）</option><option value="unused">未使用（無句子或筆記引用）</option>
+              <option value="all">全部</option><option value="used">已使用（任一模組）</option><option value="unused">未使用（所有模組皆未使用）</option>
             </select>
             <div id="sourceProofRows">尚未生成來源證明。</div>
             <details class="proof-audit">
@@ -1583,8 +1583,8 @@
                 <span><i class="legend-dot" aria-hidden="true"></i>漢字分布點</span>
                 <span><i class="legend-line" aria-hidden="true"></i>金線：整體字頻趨勢</span>
               </div>
-              <section class="chart-reading" aria-label="圖表說明">
-                <h4>圖表說明</h4>
+              <details class="chart-reading" aria-label="圖表說明">
+                <summary>圖表說明</summary>
                 <p><strong>● 分布點：</strong>每一個點代表一個漢字在書面語料與口語語料中的使用頻率（經對數轉換）。</p>
                 <p><strong>━ 金線：</strong>根據本次所有可比對漢字的書面與口語字頻，以最小平方法計算出最能代表整體關係的趨勢線。資料不足時不顯示金線。</p>
                 <ul>
@@ -1592,11 +1592,11 @@
                   <li>金線下方：口語字頻低於推算的參考值。</li>
                   <li>接近金線：愈符合本次漢字的整體用字頻率趨勢。</li>
                 </ul>
-              </section>
-              <section class="chart-reading" aria-label="本次分析總結">
-                <h4>本次分析總結</h4>
+              </details>
+              <details class="chart-reading" aria-label="本次分析總結">
+                <summary>本次分析總結</summary>
                 <p id="regSummary" aria-live="polite">完成教材分析後，依本次真實資料顯示統計結果與教學解讀。</p>
-              </section>
+              </details>
               <details class="chart-method">
                 <summary>統計方法與資料來源</summary>
                 <p><strong>分析範圍：</strong>核心課文與情境對話；每個不同漢字只計一次，僅納入書面、口語字頻皆有效的漢字（n）。不是教材中漢字出現的總次數。</p>
@@ -2880,6 +2880,46 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         setOutputViewState('error');
       }
 
+      // Display-only reconciliation with the final five modules, including
+      // old records with version-1 evidence. Never change the source plan.
+      function sourceProofModuleMatches(rows, md){
+        const names=['核心課文','核心詞彙','情境對話','核心語法','語法診斷室'];
+        const sections=Object.fromEntries(names.map(n=>[n,[]]));
+        let active='';
+        for(const line of String(md||'').split('\n')){
+          const header=line.match(/^###\s*([1-5])\.\s*(核心課文|核心詞彙|情境對話|核心語法|語法診斷室)(?:\s|$)/u);
+          if(header){active=names[Number(header[1])-1]===header[2]?header[2]:'';continue;}
+          if(active&&!/^\s*(?:---|主題[：:]|【辨析主題】[：:])/u.test(line))sections[active].push(line);
+        }
+        const normalize=s=>compactHan(matchText(stripMarkedPronunciation(s))).trim();
+        const vocab=new Set(sections['核心詞彙'].join('\n').split(/[,，、；;\n]/u).map(normalize).filter(Boolean));
+        const bodies=Object.fromEntries(names.filter(n=>n!=='核心詞彙').map(n=>[n,sections[n].map(normalize).map(text=>{
+          const boundaries=auditSegmenter?new Set([...auditSegmenter.segment(text)].map(part=>part.index).concat(text.length)):null;
+          return {text,boundaries};
+        })]));
+        const containsWord=(line,w)=>{
+          let i=line.text.indexOf(w);
+          while(i!==-1){
+            if(!line.boundaries||line.boundaries.has(i)&&line.boundaries.has(i+w.length))return true;
+            i=line.text.indexOf(w,i+1);
+          }
+          return false;
+        };
+        return rows.map(r=>{
+          const direct=Array.isArray(r.uses)?r.uses.filter(u=>names.includes(u.module)):[];
+          const words=new Set((r.vocabularyMatches||[]).map(normalize).filter(w=>/^\p{Script=Han}+$/u.test(w)));
+          // A standalone teacher vocabulary note may also occur in a module
+          // other than the core vocabulary list; only compare its headword.
+          if(/^詞彙筆記/u.test(r.reason||'')){
+            const first=normalize(String(r.source||'').replace(/^(?:生詞|補充生詞|詞彙)\s*[：:]\s*/u,'').split(/[：:]/u)[0]);
+            if(/^\p{Script=Han}+$/u.test(first))words.add(first);
+          }
+          const lexical=names.map(module=>({module,words:[...words].filter(w=>module==='核心詞彙'?vocab.has(w):bodies[module].some(line=>containsWord(line,w)))})).filter(x=>x.words.length);
+          const modules=names.filter(n=>direct.some(u=>u.module===n)||lexical.some(u=>u.module===n));
+          return {...r,direct,lexical,modules};
+        });
+      }
+
       function renderSourceProof(){
         const summary=document.getElementById('sourceProofSummary');
         const list=document.getElementById('sourceProofRows');
@@ -2890,18 +2930,21 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           summary.textContent=currentMarkdown?'此教材沒有逐句來源紀錄（不推測舊版證明）':'完成生成後顯示逐句來源與引用狀態';
           list.textContent='沒有可核對的來源紀錄。';grammar.textContent='沒有可核對的語法出處。';return;
         }
-        const n=p.rows.length,body=p.rows.filter(r=>r.uses.some(u=>u.module==='核心課文'||u.module==='情境對話')).length;
-        const used=p.rows.filter(r=>r.uses.length).length;
-        summary.textContent='正文引用 '+body+'／'+n+' 個來源單元｜未納入正文 '+(n-body)+'｜其他已引用 '+(used-body)+'｜未引用 '+(n-used);
+        const evidence=sourceProofModuleMatches(p.rows,currentMarkdown);
+        const n=evidence.length,body=evidence.filter(r=>r.direct.some(u=>u.module==='核心課文'||u.module==='情境對話')).length;
+        const used=evidence.filter(r=>r.modules.length).length;
+        const lexicalOnly=evidence.filter(r=>r.modules.length&&!r.direct.length).length;
+        summary.textContent='已使用 '+used+'／'+n+' 個來源單元｜正文引用 '+body+'｜其他原句或筆記引用 '+(used-body-lexicalOnly)+'｜僅詞彙對照 '+lexicalOnly+'｜未使用 '+(n-used);
         const mode=filter.value||'all';
-        const rows=p.rows.filter(r=>mode==='all'||(mode==='used'?r.uses.length>0:!r.uses.length));
+        const rows=evidence.filter(r=>mode==='all'||(mode==='used'?r.modules.length>0:!r.modules.length));
         const esc=escapeHtml;
         list.innerHTML=rows.map(r=>{
-          const status=r.uses.length?'<span class="proof-ok">已使用｜'+esc([...new Set(r.uses.map(u=>u.module+(u.role?'・'+u.role:'')))].join('、'))+'</span>':
-            '<span class="proof-unused">未引用整句或筆記</span>';
-          const matches=r.vocabularyMatches.length?'<div class="proof-meta">含核心詞彙（字面對照）：'+esc(r.vocabularyMatches.join('、'))+'</div>':'';
+          const status=r.modules.length?'<span class="proof-ok">已使用｜'+esc(r.modules.join('、'))+'</span>':
+            '<span class="proof-unused">未使用（五個模組皆無對照）</span>';
+          const direct=r.direct.length?'<div class="proof-meta">原句／筆記引用：'+esc([...new Set(r.direct.map(u=>u.module+(u.role?'・'+u.role:'')))].join('、'))+'</div>':'';
+          const matches=r.lexical.length?'<div class="proof-meta">詞彙字面對照：'+esc(r.lexical.map(x=>x.module+'（'+x.words.join('、')+'）').join('；'))+'</div>':'';
           const exclusion=r.reason?'<div class="proof-meta">未納入正文：'+esc(r.reason)+'</div>':'';
-          return '<div class="proof-row"><div class="proof-no">#'+esc(r.id)+'・原稿第 '+esc(r.line)+' 行</div><div>'+esc(r.source)+'</div><div class="proof-meta">'+status+'</div>'+matches+exclusion+'</div>';
+          return '<div class="proof-row"><div class="proof-no">#'+esc(r.id)+'・原稿第 '+esc(r.line)+' 行</div><div>'+esc(r.source)+'</div><div class="proof-meta">'+status+'</div>'+direct+matches+exclusion+'</div>';
         }).join('')||'<p class="proof-hint">沒有符合此條件的來源。</p>';
         grammar.innerHTML=p.grammar.map(g=>{
           const refs=(g.refs||[]).map(c=>'<div class="proof-meta">TBCL 語法點 '+esc(c.seq)+'｜'+esc(c.pattern)+'｜'+esc(c.level)+
