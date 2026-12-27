@@ -1452,6 +1452,7 @@
 
           <div class="generate-row">
             <button type="button" class="btn btn-primary btn-generate" id="btnGenerate">生成 TBCL 結構化講義</button>
+            <button type="button" class="btn btn-gold btn-sm" id="btnNewAnalysis" hidden>另行生成新版本</button>
             <button type="button" class="btn btn-gold btn-sm" id="btnLocalAnalyze">本地分析（免金鑰）</button>
             <button type="button" class="btn btn-danger-outline" id="btnCancel" style="display: none;">停止</button>
           </div>
@@ -1597,13 +1598,15 @@
                             <details class="proof-audit"><summary>官方分級與七套資料使用證明</summary><div id="competencyEvidence">完成分析後顯示。</div></details>
             </div>
             <div class="audit-scope-picker"><label for="auditChartScope">統計分析範圍</label><select id="auditChartScope"><option value="material">教材正文與情境對話</option><option value="source">完整原稿（含教師筆記）</option></select></div>
+            <p class="proof-hint" id="auditScopeMeaning" aria-live="polite">分析講義閱讀內容的詞彙難度。</p>
             <div>
               <div class="chart-box">
                 <div class="chart-title">詞彙等級分布（不重複詞條數）</div>
                 <svg id="svgBar" viewBox="0 0 420 220"></svg>
+                <p class="proof-hint" id="barDenominator" aria-live="polite">各級占比以可定級詞種為分母。</p>
                 <div class="vocab-stat-row"><div><span>詞彙加權難度</span><strong id="kpiWdi">WDI —</strong></div><div><span>詞彙多樣性 TTR（斷詞估計）</span><strong id="kpiTtr">—</strong></div></div>
                 <details class="chart-reading"><summary>圖表說明</summary>
-                  <p><strong>每一條橫棒</strong>代表<span id="auditBarScope">正文與情境對話</span>中，某個 TBCL 級別有多少種不同詞語。同一詞反覆出現也只計一次；星號級別歸入對應數字級別。每級各自統計，不累加。</p>
+                  <p><strong>詞彙等級分布長條圖</strong>呈現<span id="auditBarScope">正文與情境對話</span>中各 TBCL 級別的不重複詞種數及占比。同一詞反覆出現也只計一次；星號級別歸入對應數字級別。每級各自統計，不累加。</p>
                   <p>可定級詞語按第1至7級分布；未定級另列。級別占比以已定級詞種為分母，並同時列出全部詞種。這是詞彙難度組成，不是教材級別。</p>
                   <p><strong>WDI</strong>是以詞語出現次數加權的可定級詞彙等級平均。越接近1，代表已定級的出現詞語整體偏基礎，但不表示所有詞都簡單。<strong>TTR</strong>＝不同詞形數 ÷ 分詞總次數，反映詞彙多樣性；受教材長度與斷詞方式影響，不宜直接比較長短不同的文本。</p>
                   <p><strong>資料來源：</strong>國家教育研究院《詞語表》，本工具載入 tbcl-vocab-2026.json；<a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener noreferrer">官方資料及授權說明</a>。</p>
@@ -2043,7 +2046,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             els.emphasisInput.value = item.emphasis || '';
             displayOutput(item.markdown,item.sourceProof||null);
             runLocalAudit(item.rawNote || els.notesInput.value, item.markdown);
-            closeModal('modalHistory');
+            closeModal('modalHistory');refreshReplayButton();
             showToast('已載入歷史講義');
           });
 
@@ -2312,6 +2315,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         // disable the already working primary database or AI workflow.
         await loadSupplementalDatabases(els.dbStatusText.textContent);
         try{await loadCompetencyIndicators(els.dbStatusText.textContent);}finally{db.referencesLoading=false;}
+        referenceFingerprint=computeReferenceFingerprint();refreshReplayButton();
       }
 
       function levelRank(str = '') {
@@ -2756,7 +2760,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             const hits=evidence.filter(e=>matcher?.test(stripMarkedPronunciation(e.text)));
             if(hits.length)refs.push({seq:rule.seq,pattern:rule.name,level:rule.level,official_example:rule.example,exampleIds:hits.map(e=>e.id),status:'句型候選（本地補查）'});
           }
-          return {pattern:g.pattern,refs,evidence,noteIds:g.noteIds||[],missingPatterns:g.missingPatterns||[],officialExamples:g.officialExamples||[]};
+          return {pattern:g.pattern,refs,evidence,noteIds:g.noteIds||[],missingPatterns:g.missingPatterns||[],officialExamples:g.officialExamples||[],generatedExamples:g.generatedExamples||[]};
         });
         const units=buildSourceUnits(raw);
         for(const g of selected){
@@ -2827,7 +2831,9 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         document.getElementById('auditScatterScope').textContent=sourceMode?'完整原稿':'這份教材正文';
         document.getElementById('auditScatterNear').textContent=sourceMode?'完整原稿':'本次教材正文';
         document.getElementById('auditMethodScope').textContent=sourceMode?'完整原稿（含教師筆記；排除純分隔線與標音）':'核心課文與情境對話';
-        const vocabRows = collectAuditVocab(auditText,markdown);
+        document.getElementById('auditScopeMeaning').textContent=sourceMode?'分析全部原始教學素材的詞彙難度。':'分析講義閱讀內容的詞彙難度。';
+        // Original counts cannot depend on the AI-selected core vocabulary.
+        const vocabRows = collectAuditVocab(auditText,sourceMode?'':markdown);
 
         const charCounts = new Map();
         for (const ch of [...auditText].filter(c => auditHan.test(c))) {
@@ -2875,7 +2881,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           .map(r => ({ x: Math.log10(r.entry.writtenFreq + 1), y: Math.log10(r.entry.spokenFreq + 1), char:r.char, written:r.entry.writtenFreq, spoken:r.entry.spokenFreq }));
         const reg = computeOls(pts);
 
-        const originalVocab=sourceMode?vocabRows:collectAuditVocab(originalText,markdown);
+        const originalVocab=sourceMode?vocabRows:collectAuditVocab(originalText,'');
         const originalChars=new Map();
         for(const ch of [...originalText].filter(c=>auditHan.test(c))){
           const p=originalChars.get(ch)||{char:ch,count:0,entry:db.charMap.get(ch)||null};p.count++;originalChars.set(ch,p);
@@ -2921,6 +2927,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         els.kpiGrammarHit.textContent = rawMode ? `原稿語法證據 ${lastAudit.grammarDisplay.others.length} 項（結構核對／待確認）${lastAudit.grammarDisplay.pending.length?'；教師筆記待確認 '+lastAudit.grammarDisplay.pending.length+' 項':''}` : `正文語法候選 ${grammarHits.length} 項（待核對）；原稿其他候選 ${lastAudit.grammarDisplay.others.length} 項`;
 
         drawBar(lastAudit.buckets);
+        document.getElementById('barDenominator').textContent=uniqueTotal?'可定級：'+ratedRows.length+'／'+uniqueTotal+' 種｜未定級：'+(uniqueTotal-ratedRows.length)+'／'+uniqueTotal+' 種（'+((uniqueTotal-ratedRows.length)/uniqueTotal*100).toFixed(1)+'%）。各級占比以可定級詞種為分母。':'尚無詞種；各級占比以可定級詞種為分母。';
         const rawUnits=rawMode?buildSourceUnits(rawText):null;
         const context=rawMode?contextualEvidence(rawUnits):proof?.levelDecision?.context;
         const rawLocal=rawMode?localCompetencyEvidence(sourceTextUnits(rawUnits),context):null;
@@ -3388,7 +3395,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
           const chosen=display.selected.map(g=>{
             const ref=g.refs.map(r=>'#'+fmt(r.seq)+' '+fmt(r.pattern)+(r.status?'｜'+fmt(r.status):'')).join('<br>')||'教師／文本語法；未對應官方語法點';
             return '<tr><td><b>'+fmt(g.pattern)+'</b><br>'+ref+'</td><td>'+ (g.refs.map(r=>fmt(r.level)).join('<br>')||'—')+'</td><td>'+
-              (g.evidence.map(e=>'#'+fmt(e.id)+'｜'+(e.phrase?'原稿短語：':'原稿：')+fmt(e.text)).join('<br>')||((g.officialExamples||[]).length?'原稿無完整例句；已補官方例句（右欄）':'原稿無相符完整例句，待補'))+
+              (g.evidence.map(e=>'#'+fmt(e.id)+'｜'+(e.phrase?'原稿短語：':'原稿：')+fmt(e.text)).join('<br>')||((g.officialExamples||[]).length?'原稿無完整例句；已補官方例句（右欄）':(g.generatedExamples||[]).length?'AI 補充教學例句（待教師審閱）：'+g.generatedExamples.map(e=>fmt(e.text)).join('<br>'):'原稿無相符完整例句，待補'))+
               (g.noteIds.length?'<br>教師筆記：'+fmt(g.noteIds.map(id=>'#'+id).join('、')):'')+
               '</td><td>'+(g.refs.map(r=>fmt(r.official_example)).join('<br>')||'—')+'</td></tr>';
           }).join('');
@@ -3826,6 +3833,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const p=currentSourceProof;
         const review=document.getElementById('teacherTeachingReview');
         if(review)review.innerHTML=Array.isArray(p?.teachingReview)?p.teachingReview.map(g=>'<div class="proof-row"><strong>'+escapeHtml(g.title)+'</strong><div class="proof-meta">'+escapeHtml(g.module+'｜已引用 '+g.usedIds.length+'／'+g.ids.length+'｜'+(g.pendingIds.length?'待查核 '+g.pendingIds.map(id=>'#'+id).join('、')+'：尚未進入指定模組，不能以詞彙比對替代':'教師指定來源已引用'))+'</div></div>').join('')||'未辨識到明示教學重點。':'既有紀錄尚無本批驗收資訊。';
+        if(review&&p?.focusReview?.length)review.innerHTML+='<div class="proof-row"><strong>教師指定語法採用核對</strong><div class="proof-meta">'+p.focusReview.map(g=>escapeHtml(g.term+'｜'+g.status+(g.diagnostic?'；已納入語法／詞彙診斷室':'')+(g.origin?'｜'+g.origin:'')+(g.originalIds?.length?'｜原稿 '+g.originalIds.map(id=>'#'+id).join('、'):''))).join('<br>')+'</div></div>';
         if(review&&p?.diagnosticExamples?.length)review.innerHTML+=p.diagnosticExamples.map(e=>'<div class="proof-row"><strong>'+escapeHtml(e.topic)+'</strong><div class="proof-meta">'+escapeHtml((e.origin||'新設計教學例句（非原稿引用，語境待教師核定）')+'｜'+(e.wrong?'（x）'+e.wrong+'｜（o）':'')+e.text+'｜'+e.context+'｜依教師筆記 '+e.sourceIds.map(id=>'#'+id).join('、'))+'</div></div>').join('');
         if(review&&p?.diagnosticPending?.length)review.innerHTML+=p.diagnosticPending.map(e=>'<div class="proof-row"><strong>'+escapeHtml(e.topic)+'</strong><div class="proof-meta">'+escapeHtml(e.reason+'｜原稿 '+e.ids.map(id=>'#'+id).join('、'))+'</div></div>').join('');
         if(!p||p.version!==1||!Array.isArray(p.rows)||!Array.isArray(p.grammar)){
@@ -3860,6 +3868,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
             (g.noteIds.length?'<div class="proof-meta">教師原稿筆記：'+esc(g.noteIds.map(id=>'#'+id).join('、'))+'</div>':'')+
             (g.exampleIds.length?'<div class="proof-meta">引用原稿例句：'+esc(g.exampleIds.map(id=>'#'+id).join('、'))+'</div>':'<div class="proof-meta">原稿無可核對的完整例句</div>')+
             ((g.phraseExamples||[]).length?'<div class="proof-meta">原稿短語示例：'+esc(g.phraseExamples.map(e=>'#'+e.id+' '+e.text).join('、'))+'</div>':'')+
+            ((g.generatedExamples||[]).length?'<div class="proof-meta">AI 補充教學例句（非原稿引用，待教師審閱）：'+esc(g.generatedExamples.map(e=>e.text).join('；'))+'</div>':'')+
             ((g.officialExamples||[]).length?'<div class="proof-meta">已補入 TBCL 官方例句（不計原稿引用）：'+esc(g.officialExamples.map(e=>'#'+e.seq+'｜'+e.level+'｜'+e.text).join('；'))+'</div>':'')+
             (g.missingPatterns?.length?'<div class="proof-meta">無相符原稿或官方例句，待教師補充：'+esc(g.missingPatterns.join('、'))+'</div>':'')+
             (refs||'<div class="proof-meta">未對應 TBCL 語法點</div>')+'</div>';
@@ -4408,8 +4417,12 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         }
         return records.sort((a,b)=>a.line-b.line);
       }
+      function teacherFocusTerms(value){
+        return [...new Set(String(value||'').split(/[、；;\n]+/u).flatMap(t=>/[.…⋯＋+]/u.test(t)?[t]:t.split(/[，,／/]/u)).map(t=>formatGrammarEllipsis(t.trim().replace(/^強調\s*[＋+]\s*/u,'').replace(/\+/gu,'＋'))).filter(t=>t&&t.length<=80))];
+      }
       const sourcePrompt = (units, emphasis, evidence=localGrammarEvidence(units)) => JSON.stringify({
         emphasis: emphasis || '',
+        ...(teacherFocusTerms(emphasis).length?{teacher_focus:teacherFocusTerms(emphasis),focus_instruction:'每一個 teacher_focus 均為教師指定，不受教材級別或一般語法選擇限制。除原有欄位外必須逐項提供 focus_items（term 必須是原指定詞形、explanation 為精確用法說明、supplement_example 為完整教學例句；原稿例句優先，補充例句不得冒稱原稿或官方）。若指定項目之間有實際用法差異，另列 focus_contrasts（wrong_anchor、right_anchor 必須是指定詞形，wrong、right 兩完整句只替換對照詞，context 明確限制情境，reason 說明兩詞在此情境的差異）。不得僅因同義或可互換而判錯。麻煩逐項核對，不省略，不改動其他分類。'}:{}),
         units: units.map(u => [u.id, u.label, u.text, u.paragraph, u.line]),
         teacher_pairs:teacherPairs(units),
         teacher_pattern_notes:collectTeacherPatternNotes(units).map(g=>({items:g.items,explanation_ids:g.explanationIds})),
@@ -5643,6 +5656,102 @@ END OF TERMS AND CONDITIONS
             if(diagnostics.length)break;
           }
         }
+        // Typed focus is separate from inferred teacher notes. Only this
+        // explicit subset can add entries after the existing selection.
+        const focusReview=[];
+        const focusList=teacherFocusTerms(emphasis);
+        const focusKey=value=>normalizedName(formatGrammarEllipsis(value)).replace(/[／/]/gu,'/');
+        const focusMatches=(a,b)=>focusKey(a)===focusKey(b);
+        const focusItems=Array.isArray(plan.focus_items)?plan.focus_items:[];
+        const cleanFocusText=v=>aiTraditional(oneLine(v)).replace(/[\r\n\u2028\u2029]/gu,' ').trim();
+        const teachingText=v=>{const s=cleanFocusText(v);return s.length>=6&&s.length<=500&&/\p{Script=Han}/u.test(s)&&!/(?:TBCL|官方例句|原稿來源|教師原稿提供|待確認|^無說明|^不適用)/u.test(s)&&!/[<>]/u.test(s)?s:'';};
+        const realExample=t=>t.length>=4&&t.length<=180&&/[。！？!?]$/u.test(t)&&!/（[xo]）|^#{1,3}|[<>]/iu.test(t);
+        const supportsFocus=(term,sentence)=>{
+          const t=matchText(term).trim(),s=matchText(sentence);
+          if(!t||!s)return false;
+          const official=exactOfficialRule(term);
+          if(official&&verifiedGrammarEvidence(official,s))return true;
+          // Require a real token for a lexical focus, not a character
+          // merely embedded within a longer word.
+          if(/^\p{Script=Han}+$/u.test(t))return auditWordSpans(s).some(x=>matchText(x.text)===t);
+          return sourceFormulaProof(term,s);
+        };
+        const focusPriority=new Set();
+        for(const term of focusList){
+          const existing=grammarProof.findIndex(g=>focusMatches(g.pattern,term));
+          if(existing>=0){
+            focusPriority.add(grammarProof[existing].pattern);
+            focusReview.push({term,status:'已納入核心語法',module:'核心語法'});
+            continue;
+          }
+          if(/^(?:有|用)\s*[＋+]\s*動詞$/u.test(term)){
+            focusReview.push({term,status:'指定項目與既有排除規則衝突，待教師確認'});continue;
+          }
+          const refs=[],meta=focusItems.find(g=>focusMatches(g?.term,term));
+          const modelItem=plan.grammar.find(g=>focusMatches(g?.pattern,term));
+          const official=exactOfficialRule(term);
+          const originals=[...byId.values()].filter(u=>clearExample(u)&&completeExample(u)&&supportsFocus(term,stripTeacherLabel(u.cleaned))).slice(0,2);
+          const originalIds=originals.map(u=>u.id);
+          if(official&&originals.some(u=>verifiedGrammarEvidence(official,u.cleaned))){
+            const matches=originals.filter(u=>verifiedGrammarEvidence(official,u.cleaned));
+            refs.push(grammarReference({seq:official.seq,name:official.name,level:official.level,example:official.example,status:'原句結構核對'},matches));
+          }
+          const teacherNote=layout.grammar.find(g=>focusMatches(g.pattern,term)&&g.explanation);
+          const teacherDef=teachingNotes.find(n=>focusMatches(n.head,term)&&n.definition);
+          const noteIds=teacherNote?.noteIds||teacherDef?.us.map(u=>u.id)||[];
+          const explanation=teacherNote?.explanation||teacherDef?.definition||
+            reviewedGrammar.get(official?.seq)?.ex||teachingText(meta?.explanation)||teachingText(modelItem?.explanation);
+          const officialExamples=originals.length?[]:officialSupplement(term,refs);
+          let generatedExamples=[];
+          if(!originals.length&&!officialExamples.length){
+            const sample=cleanFocusText(meta?.supplement_example);
+            if(realExample(sample)&&supportsFocus(term,sample))generatedExamples=[{text:sample,origin:'AI 補充教學例句（非原稿、非官方，教師審閱）'}];
+          }
+          const examples=[...originals.map(u=>stripTeacherLabel(u.cleaned)),...officialExamples.map(e=>e.text),...generatedExamples.map(e=>e.text)];
+          if(examples.length&&explanation){
+            const name=formatGrammarEllipsis(term.replace(/\+/gu,'＋'));
+            grammars.push('語法：'+name+'\n'+examples.map(s=>'* 例句：'+s).join('\n')+'\n* 說明：'+explanation+'\n---');
+            recordGrammar(name,originals,noteIds,refs,[],[],officialExamples);
+            grammarProof.at(-1).generatedExamples=generatedExamples;
+            grammarProof.at(-1).teacherFocus=true;
+            focusPriority.add(name);
+            focusReview.push({term,status:'已納入核心語法',module:'核心語法',originalIds,origin:originals.length?'原稿':officialExamples.length?'官方例句':'AI 補充教學例句（待教師核定）'});
+          }else{
+            const reason=!examples.length?'原稿、官方資料及本次回覆均未提供相符例句':'已找到例句，但本次回覆未提供可用教學說明';
+            pendingGrammar.push({pattern:term,noteIds,refs,reason:'教師指定：'+reason});
+            focusReview.push({term,status:'待補｜'+reason,originalIds});
+            warnings.push('教師指定「'+term+'」：'+reason+'，請查看來源證明，未自動重送。');
+          }
+        }
+        // A model may suggest a contextual comparison only for actual
+        // teacher-selected focus items. Verify exact substitution, keep
+        // the context and label as newly designed, never as source evidence.
+        const focusPairs=Array.isArray(plan.focus_contrasts)?plan.focus_contrasts:[];
+        for(const p of focusPairs){
+          const wa=focusList.find(t=>focusMatches(t,p?.wrong_anchor)),ra=focusList.find(t=>focusMatches(t,p?.right_anchor));
+          if(!wa||!ra||wa===ra||!/^\p{Script=Han}+$/u.test(wa)||!/^\p{Script=Han}+$/u.test(ra))continue;
+          const wrong=cleanFocusText(p.wrong),right=cleanFocusText(p.right),context=teachingText(p.context),reason=teachingText(p.reason);
+          if(!realExample(wrong)||!realExample(right)||!context||!reason||wrong===right||
+             !supportsFocus(ra,right)||!supportsFocus(wa,wrong)||!reason.includes(wa)||!reason.includes(ra))continue;
+          const replaceAt=(s,a,b)=>{for(let i=s.indexOf(a);i!==-1;i=s.indexOf(a,i+1))if(s.slice(0,i)+b+s.slice(i+a.length)===right)return true;return false;};
+          if(!replaceAt(wrong,wa,ra)||diagnosticComparable(wrong)===diagnosticComparable(right))continue;
+          if(/(?:皆可|均可|都可以|都正確|皆正確|同義可互換|完全相同)/u.test(reason))continue;
+          const topic=wa+'／'+ra+'用法辨析';
+          const entry='【辨析主題】：'+topic+'\n'+wrong+'（x）\n'+right+'（o）\n* 情境說明：'+context.replace(/[。；;]+$/u,'')+'；'+reason;
+          if(diagnostics.includes(entry))continue;
+          diagnostics.push(entry);
+          diagnosticExamples.push({topic,anchor:ra,text:right,wrong,context:context.replace(/[。；;]+$/u,'')+'；'+reason,sourceIds:[],generated:true,origin:'教師欄位指定；AI 新設計情境對照（非原稿引用，教師審閱）'});
+          for(const term of [wa,ra]){
+            const review=focusReview.find(r=>r.term===term);if(review)review.diagnostic=true;
+          }
+        }
+        // Stable priority without re-ranking or deleting unrelated entries.
+        if(focusPriority.size){
+          const order=grammarProof.map((g,i)=>({g,entry:grammars[i],i}));
+          order.sort((a,b)=>Number(focusPriority.has(b.g.pattern))-Number(focusPriority.has(a.g.pattern))||a.i-b.i);
+          grammars.splice(0,grammars.length,...order.map(x=>x.entry));
+          grammarProof.splice(0,grammarProof.length,...order.map(x=>x.g));
+        }
         if(!targetGrade)warnings.push('TBCL 教材級別待確認：尚無已核對的同級能力指標與原文證據。');
         const markdown = [
           gradeHeader(targetGrade),
@@ -5674,7 +5783,7 @@ END OF TERMS AND CONDITIONS
         if(unresolvedBody.length)warnings.push('仍有 '+unresolvedBody.length+' 個原稿正文單元待補選，不能視為完整教材。');
         const unverified=teachingReview.filter(g=>g.pendingIds.length);
         if(unverified.length)warnings.push('教師指定重點 '+unverified.length+' 項仍有來源未納入對應模組，請查閱原文使用證明。');
-        const sourceProof={version:1,rawSource,rows:[...proofRows.values()],grammar:grammarProof,pendingGrammar,levelDecision,teachingReview,diagnosticExamples,diagnosticPending,...(localOnly?{localOnly:true}:{})};
+        const sourceProof={version:1,rawSource,rows:[...proofRows.values()],grammar:grammarProof,pendingGrammar,levelDecision,teachingReview,diagnosticExamples,diagnosticPending,...(focusReview.length?{focusReview}:{}),...(localOnly?{localOnly:true}:{})};
         return { markdown, sourceProof, warnings:[...new Set(warnings)] };
       }
 
@@ -5705,6 +5814,7 @@ END OF TERMS AND CONDITIONS
         if(!rawMode)rawAnalysisSnapshot=null;
       }
       function markRawInputChanged(){
+        refreshReplayButton();
         if(!rawAnalysisSnapshot||!lastAudit?.rawMode)return;
         if(els.notesInput.value.trim()!==rawAnalysisSnapshot.rawNotes||els.emphasisInput.value.trim()!==rawAnalysisSnapshot.emphasisRaw){
           document.getElementById('auditScopeNotice').textContent='原稿已變動；目前圖表是上一次原稿分析，請重新執行本地分析。';
@@ -5832,6 +5942,7 @@ END OF TERMS AND CONDITIONS
       }
       function finishSourceResult(result,request){
         const cleaned=result.markdown;
+        if(!result.sourceProof.localOnly&&referenceFingerprint)result.sourceProof.replay={version:referenceFingerprint,model:request.model,focus:request.emphasisRaw};
         displayOutput(cleaned,result.sourceProof);
         if(result.warnings.length){
           const warning='來源核對：'+[...new Set(result.warnings)].join('；');
@@ -5840,7 +5951,7 @@ END OF TERMS AND CONDITIONS
         }else els.outputStats.removeAttribute('title');
         saveHistoryItem(request.rawNotes,request.emphasisRaw,cleaned,request.model,result.sourceProof);
         runLocalAudit(request.rawNotes,cleaned);
-        clearSourceRecovery();
+        clearSourceRecovery();refreshReplayButton();
       }
       function retrySourceLocally(coreChoice=null){
         const request=pendingSourceReview;
@@ -5864,12 +5975,37 @@ END OF TERMS AND CONDITIONS
           showToast('本地草稿未完成：'+String(err.message||err)+'；原稿萃取表仍可查看。',true);
         }
       }
-      async function generateHandout(){
+      const analysisRevision='teacher-focus-replay-1';
+      let referenceFingerprint='';
+      function computeReferenceFingerprint(){
+        const s=JSON.stringify([db.vocab,db.chars,db.grammar,db.supplemental.topics.records,db.supplemental.affixes.records,db.supplemental.extended.records,db.competency.levels,[...db.competency.byId.values()]]);
+        let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c;}
+        return analysisRevision+':'+s.length+':'+(a>>>0)+':'+(b>>>0);
+      }
+      function reusableResult(raw=els.notesInput.value.trim(),focus=els.emphasisInput.value.trim(),model=getSelectedModel()){
+        if(!referenceFingerprint||!raw||!model)return null;
+        const match=p=>p?.replay?.version===referenceFingerprint&&p.replay.model===model&&p.replay.focus===focus&&p.rawSource===raw&&!p.localOnly;
+        if(match(currentSourceProof)&&currentMarkdown)return {markdown:currentMarkdown,sourceProof:currentSourceProof};
+        return loadHistory().find(x=>x.rawNote===raw&&x.emphasis===focus&&x.model===model&&match(x.sourceProof))||null;
+      }
+      function refreshReplayButton(){
+        const b=document.getElementById('btnNewAnalysis');b.hidden=!reusableResult()||!!currentAbortController;b.style.display=b.hidden?'none':'';
+      }
+      async function generateHandout(forceNew=false){
         if(db.referencesLoading){showToast('七套本地資料正在載入，請稍候。');return;}
         if(currentAbortController)return;
         const raw=els.notesInput.value.trim();
         if(!raw){showToast('請先貼上課堂筆記或文章素材',true);return;}
         if(!db.ready){showToast('TBCL 三個本地資料庫尚未全部載入，請稍候再分析。',true);return;}
+        const hit=forceNew===true?null:reusableResult(raw,els.emphasisInput.value.trim(),getSelectedModel());
+        if(hit){
+          displayOutput(hit.markdown,hit.sourceProof);
+          runLocalAudit(raw,hit.markdown);
+          clearSourceRecovery();refreshReplayButton();
+          els.genTimer.textContent='已沿用相同分析成果（未呼叫 AI）';
+          showToast('原稿及設定相同，已重現原教材；如需不同版本，請選擇另行生成新版本。');
+          return;
+        }
         if(!getApiKey()||!getSelectedModel()){ startLocalAnalysis();return; }
         // Local preflight precedes AI. It never writes Markdown or invokes AI.
         rawAnalysisSnapshot={rawNotes:raw,emphasisRaw:els.emphasisInput.value.trim()};
@@ -5921,7 +6057,7 @@ END OF TERMS AND CONDITIONS
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+              systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION+(teacherFocusTerms(emphasisRaw).length?'\n四、輸入 teacher_focus 是老師親自指定的教學目標，優先於一般級別及數量篩選。依 focus_instruction 逐條回傳 focus_items（term、explanation、supplement_example），必要時回傳 focus_contrasts（wrong_anchor、right_anchor、wrong、right、context、reason）。原稿及官方例句由程式優先核對，補充例句不得假冒。只針對指定項目補充，其餘規則不變。':'') }] },
               contents: [{ role: 'user', parts: [{ text: userContent }] }],
               generationConfig: { temperature: 0.2, responseMimeType: 'application/json' }
             }),
@@ -5973,7 +6109,7 @@ END OF TERMS AND CONDITIONS
           document.getElementById('btnLocalAnalyze').disabled=false;
           els.btnGenerate.textContent = '生成 TBCL 結構化講義';
           els.btnCancel.style.display = 'none';
-          currentAbortController = null;
+          currentAbortController = null;refreshReplayButton();
         }
       }
 
@@ -5993,7 +6129,7 @@ END OF TERMS AND CONDITIONS
       els.modelSelect.addEventListener('change', () => {
         const isCustom = els.modelSelect.value === '__custom__';
         els.customModelWrap.classList.toggle('show', isCustom);
-        if (!isCustom) localStorage.setItem(STORAGE_KEYS.model, els.modelSelect.value);
+        if (!isCustom) localStorage.setItem(STORAGE_KEYS.model, els.modelSelect.value);refreshReplayButton();
       });
       els.btnClearKey.addEventListener('click', () => {
         clearLegacyApiKey();
@@ -6113,6 +6249,8 @@ END OF TERMS AND CONDITIONS
       });
 
       els.btnGenerate.addEventListener('click', generateHandout);
+      els.customModelInput.addEventListener('input',refreshReplayButton);
+      document.getElementById('btnNewAnalysis').addEventListener('click',()=>{if(getApiKey()&&getSelectedModel())return generateHandout(true);else showToast('另行生成新版本需要 Gemini 金鑰。',true);});
       els.btnCancel.addEventListener('click', () => currentAbortController?.abort());
       els.btnRetry.addEventListener('click',()=>pendingSourceReview?retrySourceLocally():startLocalAnalysis());
       document.getElementById('btnLocalAnalyze').addEventListener('click',startLocalAnalysis);
