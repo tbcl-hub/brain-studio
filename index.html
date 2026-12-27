@@ -1277,6 +1277,19 @@
     .source-proof .proof-ok { color: #225b48; font-weight: 600; }
     .source-proof .proof-unused { color: #795524; }
     .source-proof .proof-audit { margin-top: 14px; padding-top: 10px; border-top: 1px solid #d7cfbd; }
+      /* Explanatory text scoped to the character-frequency chart only. */
+    .char-frequency-chart .chart-heading { color: #1f3a56; font-weight: 700; font-size: 1.08rem; margin-bottom: 5px; }
+    .char-frequency-chart .chart-title { font-size: .94rem; line-height: 1.6; }
+    .char-frequency-chart .chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; padding: 3px 8px 10px; color: var(--ink-muted); font-size: .9rem; }
+    .char-frequency-chart .legend-dot { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: #1f3a56; opacity: .72; }
+    .char-frequency-chart .legend-line { display: inline-block; vertical-align: middle; width: 26px; height: 3px; margin-right: 6px; background: #c39a4b; }
+    .char-frequency-chart .chart-reading { padding: 12px 6px; border-top: 1px solid #d7cfbd; color: #2a333b; font-size: .95rem; line-height: 1.7; }
+    .char-frequency-chart .chart-reading h4 { margin: 0 0 6px; font-size: 1rem; color: #1f3a56; }
+    .char-frequency-chart .chart-reading p { margin: 5px 0; }
+    .char-frequency-chart .chart-reading ul { margin: 6px 0 0; padding-left: 1.35em; }
+    .char-frequency-chart .chart-method { border-top: 1px solid #d7cfbd; padding: 11px 6px 2px; font-size: .9rem; line-height: 1.7; color: #2a333b; }
+    .char-frequency-chart .chart-method summary { cursor: pointer; font-weight: 700; color: #1f3a56; }
+    .char-frequency-chart .chart-method p { margin: 8px 0; }
   </style>
 </head>
 <body>
@@ -1562,9 +1575,37 @@
                 <svg id="svgCdf" viewBox="0 0 420 220"></svg>
               </div>
             </div>
-            <div class="chart-box" style="margin-top: 10px;">
-              <div class="chart-title" id="regTitle">漢字軌：書面字頻 vs. 口語字頻 OLS 回歸散佈圖</div>
-              <svg id="svgScatter" viewBox="0 0 780 220"></svg>
+            <div class="chart-box char-frequency-chart" style="margin-top: 10px;">
+              <div class="chart-heading">漢字字頻分析｜書面與口語字頻</div>
+              <div class="chart-title" id="regTitle">OLS 線性迴歸式、R²及樣本數將於分析後顯示</div>
+              <svg id="svgScatter" viewBox="0 0 780 280" role="img" aria-label="漢字書面與口語字頻散布圖"></svg>
+              <div class="chart-legend" aria-label="圖例">
+                <span><i class="legend-dot" aria-hidden="true"></i>漢字分布點</span>
+                <span><i class="legend-line" aria-hidden="true"></i>金線：整體字頻趨勢</span>
+              </div>
+              <section class="chart-reading" aria-label="圖表說明">
+                <h4>圖表說明</h4>
+                <p><strong>● 分布點：</strong>每一個點代表一個漢字在書面語料與口語語料中的使用頻率（經對數轉換）。</p>
+                <p><strong>━ 金線：</strong>根據本次所有可比對漢字的書面與口語字頻，以最小平方法計算出最能代表整體關係的趨勢線。資料不足時不顯示金線。</p>
+                <ul>
+                  <li>金線上方：口語字頻高於依書面字頻及整體趨勢推算的參考值。</li>
+                  <li>金線下方：口語字頻低於推算的參考值。</li>
+                  <li>接近金線：愈符合本次漢字的整體用字頻率趨勢。</li>
+                </ul>
+              </section>
+              <section class="chart-reading" aria-label="本次分析總結">
+                <h4>本次分析總結</h4>
+                <p id="regSummary" aria-live="polite">完成教材分析後，依本次真實資料顯示統計結果與教學解讀。</p>
+              </section>
+              <details class="chart-method">
+                <summary>統計方法與資料來源</summary>
+                <p><strong>分析範圍：</strong>核心課文與情境對話；每個不同漢字只計一次，僅納入書面、口語字頻皆有效的漢字（n）。不是教材中漢字出現的總次數。</p>
+                <p><strong>資料單位：</strong>書面與口語字頻皆為每百萬字的頻率。因頻率差距可能很大，兩軸以 log₁₀(f＋1) 表示，f 為原始字頻。</p>
+                <p><strong>OLS 線性迴歸：</strong>以書面字頻的對數值 x 推算口語字頻的對數參考值 ŷ＝ax＋b，使各分布點與金線的垂直距離平方和最小。還原為字頻參考值則為 10<sup>ŷ</sup>－1。斜率 a 表示趨勢方向與變化程度，並非口語與書面原始頻率的固定比例。</p>
+                <p><strong>R²：</strong>衡量本次口語字頻在對數尺度上的變異可由線性關係解釋的比例。總結中 R²≥0.8 稱為高度、0.5≤R²&lt;0.8 稱為較明顯，其餘描述為較弱或接近無線性關聯；僅為閱讀方便的描述，不是官方或統計顯著性門檻。樣本極少時特別提示不宜推論。</p>
+                <p><strong>教學應用：</strong>檢視偏離金線的漢字，進一步查閱使用情境，作為口語例句與閱讀素材選擇的參考。此分析不代表教材正確率、TBCL 等級符合度或學習成效。</p>
+                <p><strong>資料來源：</strong>國家教育研究院《漢字表》，本工具載入 tbcl-char-111.json；<a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener noreferrer">官方文件下載與 CC BY 姓名標示授權</a>。</p>
+              </details>
             </div>
           </div>
 
@@ -2400,23 +2441,50 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
 
       function drawScatter(reg) {
         const svg = document.getElementById('svgScatter');
+        const summary = document.getElementById('regSummary');
         const { a, b, r2, pts } = reg;
-        if (pts.length < 2 || new Set(pts.map(p => p.x)).size < 2 || new Set(pts.map(p => p.y)).size < 2) {
-          els.regTitle.textContent = `漢字字頻 OLS：有效資料不足（n = ${pts.length}）`;
-          svg.innerHTML = '<text x="12" y="30" font-size="12">資料不足，不顯示推估迴歸線。</text>';
-          return;
+        const n=pts.length;
+        const ok=n>=2&&new Set(pts.map(p=>p.x)).size>=2&&new Set(pts.map(p=>p.y)).size>=2&&[a,b,r2].every(Number.isFinite);
+        // Presentation only: OLS, source points and log transform remain
+        // exactly as computed by the existing runLocalAudit / computeOls.
+        if(!ok){
+          els.regTitle.textContent=`漢字字頻 OLS：有效資料不足（n = ${n}）`;
+          summary.textContent=`本次有 ${n} 個具有效字頻資料的不同漢字；資料量或字頻變化不足，不能判讀線性關聯，因此不提供迴歸式、R² 或金線。`;
+        }else{
+          const slope=a.toFixed(2),intercept=(Math.abs(b)<0.005?0:Math.abs(b)).toFixed(2);
+          els.regTitle.textContent=`OLS：ŷ = ${slope}x ${b<0&&Math.abs(b)>=0.005?'−':'+'} ${intercept}，R² = ${r2.toFixed(3)}，n = ${n}`;
+          const strength=r2>=0.8?'高度':r2>=0.5?'較明顯的':r2>=0.1?'較弱的':'很弱的';
+          const direction=a>0?'正向':a<0?'負向':'';
+          const relationship=r2<0.0005?'接近沒有線性關聯':`呈現${n<=2?'':strength}`.trim()+direction+'線性關聯';
+          const percent=(Math.max(0,Math.min(1,r2))*100).toFixed(1);
+          summary.textContent=`本次教材納入 ${n} 個具有效資料的不同漢字。書面與口語字頻在對數尺度上${relationship}（R² = ${r2.toFixed(3)}）。`+
+            `本次線性迴歸可解釋口語字頻對數值約 ${percent}% 的變異。`+
+            (n<=2?'僅兩個資料點，直線的擬合結果不足以推論整體關聯。':n<5?'本次樣本很少，請審慎解讀。':'教師可進一步檢視偏離金線的漢字，了解其在口語與書面語體中的使用特性。');
         }
-        els.regTitle.textContent = `漢字軌：書面字頻 vs. 口語字頻 OLS 回歸（ŷ = ${a.toFixed(2)}x + ${b.toFixed(2)}，R² = ${r2.toFixed(3)}，n = ${pts.length}）`;
-        const x0 = 56, x1 = 755, y0 = 192, y1 = 22;
-        const maxX = Math.max(4.8, ...pts.map(p => p.x));
-        const maxY = Math.max(4.8, ...pts.map(p => p.y));
-        const sx = x => x0 + (x / maxX) * (x1 - x0);
-        const sy = y => y0 - (y / maxY) * (y0 - y1);
-        svg.innerHTML = `
-          <line x1="${x0}" y1="${y1}" x2="${x0}" y2="${y0}" stroke="#c8bfa8"/>
-          <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="#c8bfa8"/>
-          <line x1="${sx(0)}" y1="${sy(b).toFixed(1)}" x2="${sx(maxX)}" y2="${sy(a * maxX + b).toFixed(1)}" stroke="#c39a4b" stroke-width="2"/>
-          ${pts.map(p => `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3" fill="#1f3a56" fill-opacity="0.65"/>`).join('')}
+        const x0=76,x1=748,y0=222,y1=22;
+        const maxX=Math.ceil(Math.max(4.8,...pts.map(p=>p.x)));
+        const maxY=Math.ceil(Math.max(4.8,...pts.map(p=>p.y)));
+        const sx=x=>x0+x/maxX*(x1-x0);
+        const sy=y=>y0-y/maxY*(y0-y1);
+        const tickValues=max=>{
+          const step=Math.max(1,Math.ceil(max/6));
+          return Array.from({length:Math.floor(max/step)+1},(_,i)=>i*step);
+        };
+        const xt=tickValues(maxX),yt=tickValues(maxY);
+        const axisColour='#756e60',gridColour='#e4dfd3',ink='#4e5a63';
+        svg.setAttribute('viewBox','0 0 780 280');
+        svg.setAttribute('aria-label',ok?`書面與口語字頻散布圖，${n} 個漢字，R² ${r2.toFixed(3)}`:'漢字字頻散布圖，資料不足以顯示迴歸線');
+        svg.innerHTML=`
+          <defs><clipPath id="charFrequencyPlotClip"><rect x="${x0}" y="${y1}" width="${x1-x0}" height="${y0-y1}"/></clipPath></defs>
+          ${yt.map(y=>`<line x1="${x0}" y1="${sy(y)}" x2="${x1}" y2="${sy(y)}" stroke="${gridColour}"/><text x="${x0-11}" y="${sy(y)+4}" text-anchor="end" font-size="12" fill="${ink}">${y}</text>`).join('')}
+          ${xt.map(x=>`<line x1="${sx(x)}" y1="${y1}" x2="${sx(x)}" y2="${y0}" stroke="${gridColour}"/><text x="${sx(x)}" y="${y0+20}" text-anchor="middle" font-size="12" fill="${ink}">${x}</text>`).join('')}
+          <line x1="${x0}" y1="${y1}" x2="${x0}" y2="${y0}" stroke="${axisColour}" stroke-width="1.2"/>
+          <line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y0}" stroke="${axisColour}" stroke-width="1.2"/>
+          <text x="${(x0+x1)/2}" y="265" text-anchor="middle" font-size="13" font-weight="600" fill="#1f3a56">書面字頻（log₁₀［每百萬字頻率＋1］）</text>
+          <text transform="translate(18 ${(y0+y1)/2}) rotate(-90)" text-anchor="middle" font-size="13" font-weight="600" fill="#1f3a56">口語字頻（log₁₀［每百萬字頻率＋1］）</text>
+          ${ok?`<line clip-path="url(#charFrequencyPlotClip)" x1="${sx(0)}" y1="${sy(b).toFixed(2)}" x2="${sx(maxX)}" y2="${sy(a*maxX+b).toFixed(2)}" stroke="#c39a4b" stroke-width="2"/>`:''}
+          ${pts.map(p=>`<circle cx="${sx(p.x).toFixed(2)}" cy="${sy(p.y).toFixed(2)}" r="3" fill="#1f3a56" fill-opacity="0.65"/>`).join('')}
+          ${ok?'':`<text x="${(x0+x1)/2}" y="${y1+18}" text-anchor="middle" font-size="13" fill="${ink}">資料不足，不顯示推估迴歸線</text>`}
         `;
       }
 
