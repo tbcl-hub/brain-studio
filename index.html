@@ -1480,17 +1480,17 @@
               <div class="kpi-sub" id="kpiStripped">夾雜拼音/注音 0</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">目標級別適配率</div>
+              <div class="kpi-label">目標級別適配率（可定級詞）</div>
               <div class="kpi-val" id="kpiFit">—</div>
               <div class="kpi-sub" id="kpiWdi">加權難度 WDI —</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">表外詞率（多字/總計）</div>
+              <div class="kpi-label">待確認片段（多字/總計）</div>
               <div class="kpi-val" id="kpiOut">—</div>
-              <div class="kpi-sub" id="kpiOutRate">表外率 —</div>
+              <div class="kpi-sub" id="kpiOutRate">未比對率 —</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">詞彙多樣性 (TTR)</div>
+              <div class="kpi-label">詞彙多樣性 (TTR・斷詞估計)</div>
               <div class="kpi-val" id="kpiTtr">—</div>
               <div class="kpi-sub" id="kpiGrammarHit">語法候選 0 項</div>
             </div>
@@ -1504,7 +1504,7 @@
                 <svg id="svgBar" viewBox="0 0 420 220"></svg>
               </div>
               <div class="chart-box">
-                <div class="chart-title">累積覆蓋率曲線（CDF vs. 95% 閾值）</div>
+                <div class="chart-title">可定級詞累積覆蓋率（CDF vs. 95% 參考線）</div>
                 <svg id="svgCdf" viewBox="0 0 420 220"></svg>
               </div>
             </div>
@@ -2001,34 +2001,43 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         for (const item of db.vocab) {
           const rawWord = String(item['詞語'] || item.word || item.text || '').trim();
           if (!rawWord) continue;
-          const variants = rawWord.replace(/\d+$/, '').split(/[／/]/).map(s => s.trim()).filter(Boolean);
+          const variants = [rawWord, item['參考詞（異形詞）'] || '']
+            .flatMap(value => String(value).split(/[／/]/))
+            .map(value => value.trim().normalize('NFKC').replace(/[0-9]+$/, ''))
+            .filter(value => /^[\p{Script=Han}]+$/u.test(value));
           const entry = {
-            seq: item['序號'] || item.seq || '',
+            seq: item['序號'] ?? item.seq ?? '',
             word: rawWord,
-            level: item['等級'] || item.level || '',
-            zy: item['注音'] || item.zy || '',
-            py: item['漢語拼音'] || item.py || ''
+            level: item['等級'] ?? item.level ?? '',
+            zy: item['注音'] ?? item.zy ?? '',
+            py: item['漢語拼音'] ?? item.py ?? ''
           };
-          for (const v of variants) {
-            if (!db.vocabMap.has(v)) db.vocabMap.set(v, entry);
-            if (v.length > maxLen) maxLen = v.length;
+          for (const v of new Set(variants)) {
+            const entries = db.vocabMap.get(v) || [];
+            if (!entries.some(e => e.seq === entry.seq && e.word === entry.word)) entries.push(entry);
+            db.vocabMap.set(v, entries);
+            maxLen = Math.max(maxLen, v.length);
           }
         }
-        db.maxWordLen = Math.min(maxLen, 8);
+        db.maxWordLen = maxLen;
 
         db.charMap.clear();
+        const readFrequency = value => value !== '' && value != null &&
+          Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null;
         for (const item of db.chars) {
-          const ch = String(item.char || item['漢字'] || '').trim();
+          const ch = String(item['漢字'] || item.char || '').trim();
           if (!ch) continue;
           db.charMap.set(ch, {
             char: ch,
-            band: item.band || '',
-            level: item.level || '',
-            writtenFreq: Number(item.writtenFreq || 0),
-            spokenFreq: Number(item.spokenFreq || 0)
+            seq: item['序號'] ?? item.seq ?? '',
+            band: item['等別'] ?? item.band ?? '',
+            level: item['級別'] ?? item.level ?? '',
+            writtenFreq: readFrequency(item['書面字頻（每百萬字）'] ?? item.writtenFreq),
+            spokenFreq: readFrequency(item['口語字頻（每百萬字）'] ?? item.spokenFreq)
           });
         }
 
+        db.grammarRules = db.grammar.map(compileGrammarRule);
         db.ready = okCount === 3;
         els.dbStatusText.textContent = `TBCL 本地庫：${parts.join(' | ')}`;
         els.pfDbReady.textContent = db.ready ? '三軌已就緒' : '部分未載入';
@@ -2045,16 +2054,16 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
       }
 
       function extractAuditText(md, rawFallback) {
-        const s1 = md.match(/###\s*1\.\s*核心課文[\s\S]*?(?=\n###\s*2\.|$)/);
-        const s3 = md.match(/###\s*3\.\s*情境對話[\s\S]*?(?=\n###\s*4\.|$)/);
-        const text = [s1 ? s1[0] : '', s3 ? s3[0] : '']
-          .join('\n')
-          .replace(/###\s*\d\.\s*[^\n]+/g, '')
-          .replace(/主題：[^\n]+/g, '')
-          .replace(/^[ＡＢAB]：/gm, '')
-          .replace(/---/g, '')
-          .trim();
-        return text || rawFallback;
+        let section = 0;
+        const text = [];
+        for (const line of String(md).replace(/\r\n?/g, '\n').split('\n')) {
+          const heading = line.match(/^#{1,5}\s*([1-5])\s*\./);
+          if (heading) { section = Number(heading[1]); continue; }
+          if (section !== 1 && section !== 3) continue;
+          if (/^\s*主題\s*[：:]/.test(line) || /^\s*---\s*$/.test(line)) continue;
+          text.push(line.replace(/^\s*[ＡＢAB][：:]\s*/, ''));
+        }
+        return text.join('\n').trim();
       }
 
       function computeOls(pts) {
@@ -2073,63 +2082,201 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         return { a, b, r2, pts };
       }
 
+      // Local analysis only. Word boundaries are estimates, not an official TBCL word segmenter.
+      const auditHan = /\p{Script=Han}/u;
+      const auditSegmenter = typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+        ? new Intl.Segmenter('zh-Hant-TW', { granularity: 'word' }) : null;
+      const escapeRegExpAudit = value => value.replace(/[.*+?^\x24{}()|[\]\\]/g, '\\$&');
+
+      function fullySplitKnown(segment) {
+        // Within an estimated word boundary, a split is accepted only when
+        // every character belongs to an actual TBCL entry. This recovers
+        // compounds like 我是 and 看電影 without breaking unknown names.
+        const best = Array(segment.length + 1).fill(null);
+        best[segment.length] = [];
+        for (let i = segment.length - 1; i >= 0; i--) {
+          for (let len = Math.min(db.maxWordLen, segment.length - i); len > 0; len--) {
+            const piece = segment.slice(i, i + len);
+            const entries = db.vocabMap.get(piece.normalize('NFKC'));
+            if (!entries?.length || best[i + len] === null) continue;
+            const tail = best[i + len];
+            const candidate = [{ text: piece, entries }, ...tail];
+            if (!best[i] || candidate.length < best[i].length) best[i] = candidate;
+          }
+        }
+        return best[0];
+      }
+
+      function auditWordSpans(text) {
+        const spans = [];
+        for (const m of String(text).matchAll(/\p{Script=Han}+/gu)) {
+          const run = m[0];
+          const blocks = auditSegmenter
+            ? [...auditSegmenter.segment(run)].map(p => p.segment)
+            : [run];
+          for (let i = 0; i < blocks.length;) {
+            let word = blocks[i], used = 1, joined = '';
+            let candidates = [];
+            // Prefer a complete TBCL dictionary term aligned to boundaries.
+            for (let j = i; j < blocks.length; j++) {
+              joined += blocks[j];
+              if (joined.length > db.maxWordLen) break;
+              const entries = db.vocabMap.get(joined.normalize('NFKC'));
+              if (entries?.length) { word = joined; used = j - i + 1; candidates = entries; }
+            }
+            if (candidates.length) {
+              spans.push({ text: word, entries: candidates });
+            } else {
+              const known = fullySplitKnown(word);
+              if (known?.length) spans.push(...known);
+              else spans.push({ text: word, entries: [] });
+            }
+            i += used;
+          }
+        }
+        return spans;
+      }
+
+      function compileGrammarRule(item) {
+        const g = {
+          seq: String(item['序號'] ?? item.seq ?? ''),
+          name: String(item['語法點'] ?? item.name ?? '').trim(),
+          band: String(item['等別'] ?? item.band ?? ''),
+          level: String(item['級別'] ?? item.level ?? ''),
+          example: String(item['例句'] ?? item.example ?? '')
+        };
+        const name = g.name.replace(/\s+/g, '');
+        const exactExamples = g.example.split(/[。！？；\n]+/)
+          .map(x => x.trim().replace(/^\d+[.、]\s*/, '').replace(/^[ＡＢAB][：:]\s*/, ''))
+          .filter(x => [...x].filter(ch => auditHan.test(ch)).length >= 4 &&
+            !/[\/_（）()]/.test(x));
+        const patternSource = name.replace(/[．。]{2,}|…+/g, '......');
+        const chunks = patternSource.split(/\.{2,}/);
+        let pattern = null, literal = null;
+        // Compile explicit fixed Chinese anchor pairs, not keywords invented
+        // from the example. Parenthesized/meta-variable patterns are skipped
+        // unless a separate reviewed rule is supplied below.
+        const anchor = chunk => {
+          const x = chunk.replace(/^[，、：；]+|[，、：；]+$/g, '');
+          if (!/^[\p{Script=Han}]+(?:[／/][\p{Script=Han}]+)*$/u.test(x)) return null;
+          const alternatives = x.split(/[／/]/).map(escapeRegExpAudit);
+          return alternatives.length === 1 ? alternatives[0] : '(?:' + alternatives.join('|') + ')';
+        };
+        const nonempty = chunks.filter(c => c.length);
+        const anchors = nonempty.map(anchor);
+        if (chunks.length > 1 && nonempty.length >= 2 && anchors.every(Boolean)) {
+          pattern = new RegExp(anchors.join('[^。！？；\\n]{1,65}?'), 'u');
+        } else if (chunks.length > 1 && nonempty.length === 1 && anchors[0] &&
+                   [...nonempty[0]].filter(ch => auditHan.test(ch)).length >= 2 &&
+                   g.example.includes(nonempty[0])) {
+          const start = chunks[0] !== '';
+          pattern = new RegExp(start ? anchors[0] + '[\\p{Script=Han}]{1,}' :
+            '[\\p{Script=Han}]{1,}' + anchors[0], 'u');
+        } else if (chunks.length === 1 && /^[\p{Script=Han}]{2,}$/u.test(name) && g.example.includes(name)) {
+          literal = name;
+        }
+        // Conservative, explicitly reviewed structural rules keyed to official
+        // grammar IDs. All results remain candidates, not syntactic truth.
+        // A matched sentence from the learner text and the official example
+        // are displayed independently for human review.
+        const reviewed = {
+          '1': /(?:^|[，、])(?:我|你|他|她|我們|你們|他們|她們|這|那)(?:也|都|不)?是[\p{Script=Han}]{1,18}/u,
+          '43': /正在[\p{Script=Han}]{1,25}/u,
+          '45': /雖然[^。！？；\n]{1,65}?(?:可是|但是)[\p{Script=Han}]{1,}/u,
+          '77': /因為[^。！？；\n]{1,65}?所以[\p{Script=Han}]{1,}/u,
+          '94': /[\p{Script=Han}]{1,12}比(?!較|賽|方|例|率|對|喻|利)[\p{Script=Han}]{1,12}?(?:高|低|長|短|多|少|大|小|快|慢|重|輕|貴|便宜|困難|容易|漂亮|好|差|冷|熱|近|遠)(?:了|一些|一點|得多|很多)?/u,
+          '128': /越(?!來越)[^。！？；\n]{1,35}?越[\p{Script=Han}]{1,}/u,
+          '129': /越來越[\p{Script=Han}]{1,}/u,
+          '132': /一邊[^。！？；\n]{1,65}?一邊[\p{Script=Han}]{1,}/u,
+          '172': /(?:要|必須|得|先|不)[^。！？；\n]{1,60}?才(?:能|可以|會|有)[\p{Script=Han}]{1,}/u,
+          '178': /只有[^。！？；\n]{1,65}?才[\p{Script=Han}]{1,}/u,
+          '358': /一方面[^。！？；\n]{1,65}?(?:另一方面|一方面)[\p{Script=Han}]{1,}/u,
+          '491': /不是[^。！？；\n]{1,65}?而是[\p{Script=Han}]{1,}/u
+        };
+        // Do not infer ambiguous discourse or ordinary lexical senses merely
+        // from the presence of a surface string (e.g. 我看手機).
+        const semanticOnly = new Set(['294','305','306','307','308','348','362','367','379','380','381','382','383','385','390','428','429','444','454','467','476','493']);
+        if (semanticOnly.has(g.seq)) { literal = null; pattern = null; }
+        if (reviewed[g.seq]) { pattern = reviewed[g.seq]; literal = null; }
+        return { ...g, exactExamples, pattern, literal };
+      }
+
+      function findGrammarCandidates(text) {
+        const sentences = String(text).split(/[。！？；\n]+/).map(s => s.trim()).filter(Boolean);
+        const results = [];
+        for (const g of db.grammarRules || []) {
+          const evidence = [];
+          let count = 0;
+          for (const sentence of sentences) {
+            const exact = g.exactExamples.includes(sentence);
+            const hit = g.pattern?.exec(sentence);
+            const literalHit = g.literal && sentence.includes(g.literal) &&
+              (!auditSegmenter || [...auditSegmenter.segment(sentence)].some(p => p.segment === g.literal));
+            if (exact || hit || literalHit) {
+              count++;
+              if (evidence.length < 3 && !evidence.some(e => e.sentence === sentence)) {
+                evidence.push({ sentence, matched: exact ? sentence : hit ? hit[0] : g.literal,
+                  type: exact ? '官方例句相符' : '句型候選' });
+              }
+            }
+          }
+          if (count) results.push({ ...g, count, evidence });
+        }
+        return results;
+      }
+
       function runLocalAudit(rawText, markdown) {
         const auditText = extractAuditText(markdown, rawText);
         const vocabCounts = new Map();
-        let i = 0;
-        while (i < auditText.length) {
-          const ch = auditText[i];
-          if (!/[\u4e00-\u9fff]/.test(ch)) { i++; continue; }
-          let matched = null, lenMatched = 1;
-          const maxL = Math.min(db.maxWordLen, auditText.length - i);
-          for (let l = maxL; l >= 2; l--) {
-            const sub = auditText.slice(i, i + l);
-            if (db.vocabMap.has(sub)) { matched = db.vocabMap.get(sub); lenMatched = l; break; }
-          }
-          if (!matched && db.vocabMap.has(ch)) matched = db.vocabMap.get(ch);
-          const key = matched ? matched.word : ch;
-          const prev = vocabCounts.get(key) || { text: key, count: 0, out: !matched, entry: matched || null };
-          prev.count += 1;
+        for (const token of auditWordSpans(auditText)) {
+          const key = token.text;
+          const levels = [...new Set(token.entries.map(e => e.level).filter(Boolean))];
+          const ranks = [...new Set(levels.map(levelRank))];
+          const rank = ranks.length === 1 && ranks[0] <= 7 ? ranks[0] : null;
+          const prev = vocabCounts.get(key) || {
+            text: key, count: 0, out: !token.entries.length,
+            entries: token.entries, levelLabel: levels.join('／'), rank
+          };
+          prev.count++;
           vocabCounts.set(key, prev);
-          i += lenMatched;
         }
-        const vocabRows = [...vocabCounts.values()].sort((a, b) => (b.out - a.out) || (b.count - a.count));
+        const vocabRows = [...vocabCounts.values()].sort((a, b) => (b.out - a.out) ||
+          ((a.rank != null) - (b.rank != null)) || (b.count - a.count));
 
         const charCounts = new Map();
-        for (const ch of [...auditText].filter(c => /[\u4e00-\u9fff]/.test(c))) {
+        for (const ch of [...auditText].filter(c => auditHan.test(c))) {
           const prev = charCounts.get(ch) || { char: ch, count: 0, entry: db.charMap.get(ch) || null };
           prev.count += 1;
           charCounts.set(ch, prev);
         }
         const charRows = [...charCounts.values()].sort((a, b) => b.count - a.count);
 
-        const grammarHits = [];
-        for (const g of db.grammar) {
-          const kws = Array.isArray(g.keywords) ? g.keywords : [];
-          const hit = kws.filter(k => k && k !== '--' && auditText.includes(k));
-          if (hit.length) grammarHits.push({ ...g, matchedKw: hit });
-        }
+        const grammarHits = findGrammarCandidates(auditText);
 
         const levelMatch = markdown.match(/TBCL\s*第\s*([1-7])\s*級/);
-        const targetLevel = levelMatch ? Number(levelMatch[1]) : 4;
+        const targetLevel = levelMatch ? Number(levelMatch[1]) : null;
         const uniqueTotal = vocabRows.length;
         const tokenTotal = vocabRows.reduce((s, r) => s + r.count, 0);
         const outRows = vocabRows.filter(r => r.out);
         const outMulti = outRows.filter(r => [...r.text].length >= 2).length;
-        const outRate = uniqueTotal ? (outRows.length / uniqueTotal) * 100 : 0;
-        const ttr = tokenTotal ? uniqueTotal / tokenTotal : 0;
+        const outRate = uniqueTotal ? (outRows.length / uniqueTotal) * 100 : null;
+        const ttr = tokenTotal ? uniqueTotal / tokenTotal : null;
 
+        const ratedRows = vocabRows.filter(r => r.rank != null);
         let fitCount = 0, wSum = 0, wTok = 0;
         const buckets = new Map();
         for (const r of vocabRows) {
-          const lbl = r.out ? '表外' : (r.entry.level || '未標示');
+          const lbl = r.out ? '待確認片段' : r.rank == null ? '多級／待定' : r.levelLabel;
           buckets.set(lbl, (buckets.get(lbl) || 0) + 1);
-          const rank = r.out ? 8 : levelRank(r.entry.level);
-          if (!r.out && rank <= targetLevel) fitCount++;
-          if (!r.out && rank <= 7) { wSum += rank * r.count; wTok += r.count; }
+          if (r.rank != null) {
+            if (r.rank <= targetLevel) fitCount++;
+            wSum += r.rank * r.count; wTok += r.count;
+          }
         }
-        const fitRate = uniqueTotal ? (fitCount / uniqueTotal) * 100 : 0;
-        const wdi = wTok ? wSum / wTok : 0;
+        // The original ratios and weighted mean now use only entries with
+        // a usable, unambiguous level; unresolved fragments remain visible.
+        const fitRate = targetLevel != null && ratedRows.length ? (fitCount / ratedRows.length) * 100 : null;
+        const wdi = wTok ? wSum / wTok : null;
 
         const normRaw = [...new Set([...rawText.replace(/[A-Za-zāáǎàēéěèīíǐìōóǒòūúüǖǘǚǜńňǹ\s\p{P}]/gu, '')])];
         const normAudit = auditText.replace(/[A-Za-zāáǎàēéěèīíǐìōóǒòūúüǖǘǚǜńňǹ\s\p{P}]/gu, '');
@@ -2137,7 +2284,7 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         const stripped = (rawText.match(/[A-Za-zāáǎàēéěèīíǐìōóǒòūúüǖǘǚǜńňǹ]+/g) || []).length;
 
         const pts = charRows
-          .filter(r => r.entry && (r.entry.writtenFreq > 0 || r.entry.spokenFreq > 0))
+          .filter(r => r.entry && Number.isFinite(r.entry.writtenFreq) && Number.isFinite(r.entry.spokenFreq))
           .map(r => ({ x: Math.log10(r.entry.writtenFreq + 1), y: Math.log10(r.entry.spokenFreq + 1) }));
         const reg = computeOls(pts);
 
@@ -2145,12 +2292,12 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
 
         els.kpiFidelity.textContent = `${fidelity.toFixed(1)}%`;
         els.kpiStripped.textContent = `夾雜拼音/注音 ${stripped} 處`;
-        els.kpiFit.textContent = `${fitRate.toFixed(1)}%`;
-        els.kpiWdi.textContent = `加權難度 WDI ${wdi.toFixed(2)}`;
+        els.kpiFit.textContent = fitRate == null ? '—' : `${fitRate.toFixed(1)}%`;
+        els.kpiWdi.textContent = `WDI ${wdi == null ? '—' : wdi.toFixed(2)}・可定級 ${ratedRows.length}/${uniqueTotal}`;
         els.kpiOut.textContent = `${outMulti} / ${outRows.length}`;
-        els.kpiOutRate.textContent = `表外率 ${outRate.toFixed(1)}%`;
-        els.kpiTtr.textContent = ttr.toFixed(3);
-        els.kpiGrammarHit.textContent = `語法候選 ${grammarHits.length} 項`;
+        els.kpiOutRate.textContent = outRate == null ? '未比對率 —' : `未比對率 ${outRate.toFixed(1)}%`;
+        els.kpiTtr.textContent = ttr == null ? '—' : ttr.toFixed(3);
+        els.kpiGrammarHit.textContent = `語法候選 ${grammarHits.length} 項（待核對）`;
 
         drawBar(lastAudit.buckets);
         drawCdf(vocabRows, targetLevel);
@@ -2167,17 +2314,22 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
         svg.innerHTML = buckets.map(([lbl, val], idx) => {
           const y = 12 + idx * 16;
           const w = (val / maxV) * 240;
-          const fill = lbl === '表外' ? '#b86f6f' : (lbl.includes('精熟') ? '#1f3a56' : (lbl.includes('進階') ? '#5c7f9c' : '#c39a4b'));
+          const fill = ['待確認片段','多級／待定'].includes(lbl) ? '#b86f6f' : (lbl.includes('精熟') ? '#1f3a56' : (lbl.includes('進階') ? '#5c7f9c' : '#c39a4b'));
           return `<text x="4" y="${y + 11}" font-size="10.5" fill="#2a333b">${lbl}</text><rect x="108" y="${y + 2}" width="${w.toFixed(1)}" height="10" rx="2" fill="${fill}"/><text x="${114 + w}" y="${y + 11}" font-size="10" fill="#5c6770">${val}</text>`;
         }).join('');
       }
 
       function drawCdf(vocabRows, targetLevel) {
         const svg = document.getElementById('svgCdf');
-        const total = Math.max(1, vocabRows.length);
+        const rated = vocabRows.filter(r => r.rank != null);
+        if (!rated.length) {
+          svg.innerHTML = '<text x="12" y="30" font-size="12">目前沒有可定級詞彙，無法計算 CDF。</text>';
+          return;
+        }
+        const total = rated.length;
         let cum = 0;
         const pts = [1, 2, 3, 4, 5, 6, 7].map((lvl, idx) => {
-          cum += vocabRows.filter(r => !r.out && levelRank(r.entry.level) === lvl).length;
+          cum += rated.filter(r => r.rank === lvl).length;
           return { lvl, x: 44 + idx * 54, y: 185 - ((cum / total) * 100 / 100) * 155 };
         });
         const y95 = 185 - 0.95 * 155;
@@ -2195,6 +2347,11 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
       function drawScatter(reg) {
         const svg = document.getElementById('svgScatter');
         const { a, b, r2, pts } = reg;
+        if (pts.length < 2 || new Set(pts.map(p => p.x)).size < 2 || new Set(pts.map(p => p.y)).size < 2) {
+          els.regTitle.textContent = `漢字字頻 OLS：有效資料不足（n = ${pts.length}）`;
+          svg.innerHTML = '<text x="12" y="30" font-size="12">資料不足，不顯示推估迴歸線。</text>';
+          return;
+        }
         els.regTitle.textContent = `漢字軌：書面字頻 vs. 口語字頻 OLS 回歸（ŷ = ${a.toFixed(2)}x + ${b.toFixed(2)}，R² = ${r2.toFixed(3)}，n = ${pts.length}）`;
         const x0 = 56, x1 = 755, y0 = 192, y1 = 22;
         const maxX = Math.max(4.8, ...pts.map(p => p.x));
@@ -2211,15 +2368,42 @@ B: 第一名可以拿到一萬塊獎金，參加的人也有好幾種獎品可�
 
       function renderTrackTable() {
         if (!lastAudit) return;
+        const empty = (cols, message) => '<tr><td colspan="' + cols + '" style="color:var(--ink-muted)">' + escapeHtml(message) + '</td></tr>';
+        const fmt = value => value == null || value === '' ? '—' : escapeHtml(String(value));
         if (activeTrack === 'vocab') {
-          els.auditThead.innerHTML = '<tr><th>詞語</th><th>等級</th><th>注音 / 拼音</th><th>次數</th></tr>';
-          els.auditTbody.innerHTML = lastAudit.vocabRows.slice(0, 120).map(r => `<tr><td>${escapeHtml(r.text)}</td><td>${r.out ? '<span class="tag-out">表外</span>' : `<span class="tag-in">${escapeHtml(r.entry.level)}</span>`}</td><td>${r.entry ? `${escapeHtml(r.entry.zy)} / ${escapeHtml(r.entry.py)}` : '—'}</td><td>${r.count}</td></tr>`).join('');
+          els.auditThead.innerHTML = '<tr><th>原文詞語／片段</th><th>等級／查核狀態</th><th>詞表序號・注音／拼音</th><th>次數</th></tr>';
+          const note = db.vocab.length ? '本地斷詞及字面比對；同形異級列候選，不代表已完成語境義項判別。待確認片段不等於確定表外詞。' : '詞表尚未載入，不能據此判定表外詞。';
+          els.auditTbody.innerHTML = empty(4, note) + (lastAudit.vocabRows.map(r => {
+            const grade = r.out ? '<span class="tag-out">待確認</span>' :
+              r.rank == null ? '<span class="tag-out">多級／待定</span><br>' + escapeHtml(r.levelLabel) :
+              '<span class="tag-in">' + escapeHtml(r.levelLabel) + '</span>';
+            const refs = r.entries.map(e => '#' + fmt(e.seq) + ' ' + fmt(e.word) +
+              '｜' + fmt(e.level) + '｜' + fmt(e.zy) + ' / ' + fmt(e.py)).join('<br>');
+            return '<tr><td>' + escapeHtml(r.text) + '</td><td>' + grade +
+              '</td><td>' + (refs || '未能對應詞表，不等同確定表外詞') + '</td><td>' + r.count + '</td></tr>';
+          }).join('') || empty(4, '核心課文及情境對話沒有可供比對的漢字。'));
         } else if (activeTrack === 'chars') {
-          els.auditThead.innerHTML = '<tr><th>漢字</th><th>等級</th><th>書面 / 口語</th><th>次數</th></tr>';
-          els.auditTbody.innerHTML = lastAudit.charRows.slice(0, 120).map(r => `<tr><td>${escapeHtml(r.char)}</td><td>${r.entry ? `<span class="tag-in">${escapeHtml(r.entry.band)} ${escapeHtml(r.entry.level)}</span>` : '<span class="tag-out">表外</span>'}</td><td>${r.entry ? `${escapeHtml(r.entry.writtenFreq)} / ${escapeHtml(r.entry.spokenFreq)}` : '—'}</td><td>${r.count}</td></tr>`).join('');
+          els.auditThead.innerHTML = '<tr><th>漢字／序號</th><th>等別／級別</th><th>書面／口語字頻（每百萬字）</th><th>次數</th></tr>';
+          els.auditTbody.innerHTML = lastAudit.charRows.map(r => '<tr><td>' +
+            escapeHtml(r.char) + (r.entry ? ' #' + fmt(r.entry.seq) : '') + '</td><td>' +
+            (r.entry ? '<span class="tag-in">' + fmt(r.entry.band) + ' ' + fmt(r.entry.level) + '</span>' :
+              '<span class="tag-out">漢字表未收錄</span>') + '</td><td>' +
+            (r.entry ? fmt(r.entry.writtenFreq) + ' / ' + fmt(r.entry.spokenFreq) : '—') +
+            '</td><td>' + r.count + '</td></tr>').join('') || empty(4, '尚無漢字可供比對。');
         } else {
-          els.auditThead.innerHTML = '<tr><th>語法點</th><th>等級</th><th>命中關鍵詞</th><th>例句</th></tr>';
-          els.auditTbody.innerHTML = lastAudit.grammarHits.slice(0, 100).map(g => `<tr><td>${escapeHtml(g.name)}</td><td><span class="tag-in">${escapeHtml(g.band)} ${escapeHtml(g.level)}</span></td><td>${escapeHtml(g.matchedKw.join('、'))}</td><td>${escapeHtml(g.example || '')}</td></tr>`).join('');
+          els.auditThead.innerHTML = '<tr><th>官方語法點／序號</th><th>等級</th><th>文本命中證據（候選）</th><th>官方例句</th></tr>';
+          const rules = db.grammarRules || [];
+          const generalized = rules.filter(g => g.pattern || g.literal).length;
+          const exactOnly = rules.filter(g => !g.pattern && !g.literal && g.exactExamples.length).length;
+          const note = '資料庫 ' + rules.length + ' 筆；具通用本地規則 ' + generalized +
+            ' 筆，另 ' + exactOnly + ' 筆僅比對官方例句，其餘暫無可靠規則。此為候選提示，非完整語法剖析，須教師核對。';
+          els.auditTbody.innerHTML = empty(4, note) + (lastAudit.grammarHits.map(g =>
+            '<tr><td>#' + fmt(g.seq) + ' ' + fmt(g.name) + '</td><td><span class="tag-in">' +
+            fmt(g.band) + ' ' + fmt(g.level) + '</span></td><td>' +
+            g.evidence.map(e => '<b>' + escapeHtml(e.type) + '：</b>' + escapeHtml(e.sentence) +
+              '<br><small>命中：' + escapeHtml(e.matched) + '</small>').join('<br><br>') +
+            '<br><small>命中句數 ' + g.count + '</small></td><td>' + fmt(g.example) + '</td></tr>'
+          ).join('') || empty(4, '目前沒有可可靠比對的語法候選；不代表文本沒有語法。'));
         }
       }
 
