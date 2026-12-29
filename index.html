@@ -1460,7 +1460,7 @@
           <h2>1. 課堂素材與筆記輸入</h2>
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
             <button type="button" class="btn btn-sm" id="btnLoadSample">載入範例筆記</button>
-            <button type="button" class="btn btn-sm btn-danger-outline" id="btnClearInput">清空</button>
+            <button type="button" class="btn btn-sm btn-danger-outline" id="btnClearInput">清空本次教材</button>
           </div>
         </div>
 
@@ -6390,6 +6390,7 @@ END OF TERMS AND CONDITIONS
 
         if (currentAbortController) currentAbortController.abort();
         currentAbortController = new AbortController();
+        els.btnClearInput.disabled = true;
         els.btnGenerate.disabled = true;
         document.getElementById('btnLocalAnalyze').disabled=true;
         els.btnGenerate.textContent = '生成中...';
@@ -6461,8 +6462,75 @@ END OF TERMS AND CONDITIONS
           document.getElementById('btnLocalAnalyze').disabled=false;
           els.btnGenerate.textContent = '生成 TBCL 結構化講義';
           els.btnCancel.style.display = 'none';
-          currentAbortController = null;refreshReplayButton();
+          currentAbortController = null;els.btnClearInput.disabled = false;refreshReplayButton();
         }
+      }
+
+      // Restore the initial presentation of this session only. Never clear API
+      // credentials, selected model, local history, or the loaded TBCL references.
+      // Snapshot only the dynamic leaves (not containers with registered handlers).
+      const resetLeafIds=[
+        'sourceRecoveryStatus','failedResponseText','sourceRecoveryLabel','sourceRecoveryChoice',
+        'sourceRecoveryPreview','btnSourceRecovery','sourceProofSummary','sourceProofFilter',
+        'sourceProofRows','sourceProofGrammar','teacherTeachingReview',
+        'auditScopeNotice','auditPipelineOutput','auditPipelinePdf','auditFidelityLabel',
+        'kpiFidelity','kpiStripped','kpiFit','kpiOut','kpiOutRate','levelAiEstimate',
+        'auditLevelTitle','teacherLevelSelect','btnConfirmLevel','levelConfirmStatus',
+        'levelLocalEstimate','levelTheme','levelSecondaryThemes','levelCategories',
+        'levelEvidenceSummary','auditLevelMethod','competencyEvidence','auditChartScope',
+        'auditScopeMeaning','svgBar','barDenominator','kpiWdi','kpiTtr','auditBarScope',
+        'barSummary','regTitle','svgScatter','auditScatterScope','auditScatterNear',
+        'charPointInfo','regSummary','charDiffFilter','charDiffCount','charDiffRows',
+        'auditMethodScope','kpiGrammarHit','auditTrackScope','btnManualGrammar',
+        'manualGrammarCount','auditThead','auditTbody','manualGrammarFields','manualGrammarError',
+        'syncBadge','outputStats','errorSummary','errorDetail','genTimer'
+      ];
+      const initialSessionLeaves=resetLeafIds.map(id=>{
+        const el=document.getElementById(id);
+        return {el,html:el.innerHTML,attrs:[...el.attributes].map(a=>[a.name,a.value]),
+          value:'value' in el?el.value:null};
+      });
+      let inputFileRevision=0;
+      function clearCurrentMaterial(){
+        if(currentAbortController){showToast('請先等待 AI 或停止本次生成。',true);return;}
+        if(!window.confirm('清空本次原稿、教材及分析結果？API 金鑰、模型與歷史紀錄將保留。'))return;
+        ++inputFileRevision; // Ignore a file read begun before this reset.
+        els.notesInput.value='';
+        els.emphasisInput.value='';
+        els.fileInput.value='';
+        currentMarkdown='';
+        currentSourceProof=null;
+        lastAudit=null;
+        rawAnalysisSnapshot=null;
+        failedAiReview=null;
+        manualGrammarDraft=null;
+        charPointRecords=[];
+        clearInterval(timerInterval);timerInterval=null;
+        clearSourceRecovery();
+        initialSessionLeaves.forEach(({el,html,attrs,value})=>{
+          el.innerHTML=html;
+          [...el.attributes].forEach(a=>el.removeAttribute(a.name));
+          attrs.forEach(([name,val])=>el.setAttribute(name,val));
+          if(value!==null)el.value=value;
+        });
+        document.getElementById('failedResponseDetails').hidden=true;
+        document.getElementById('failedResponseDetails').open=false;
+        const proofPanel=document.getElementById('sourceProofPanel');
+        proofPanel.hidden=false;proofPanel.open=false;
+        document.querySelectorAll('#sourceProofPanel details,#subpanelAudit details').forEach(d=>{d.open=false;});
+        const manualBar=document.getElementById('manualGrammarToolbar');
+        manualBar.hidden=true;manualBar.style.display='none';
+        document.getElementById('btnConfirmLevel').disabled=true;
+        closeModal('modalManualGrammar');
+        els.previewContainer.innerHTML='';
+        els.rawContainer.value='';
+        els.moduleCheckbar.innerHTML='';els.moduleCheckbar.classList.add('hidden');
+        els.subtabLecture.click();
+        els.tabPreview.click();
+        document.querySelector('[data-track="vocab"]').click();
+        setOutputViewState('empty');
+        updateCharCount();refreshReplayButton();
+        showToast('本次教材與分析資料已清空；API 金鑰、模型及歷史紀錄已保留。');
       }
 
       // Events
@@ -6535,13 +6603,14 @@ END OF TERMS AND CONDITIONS
         updateCharCount();markRawInputChanged();
         showToast('已載入範例課堂筆記，點擊「生成」即可體驗！');
       });
-      els.btnClearInput.addEventListener('click', () => { els.notesInput.value = ''; els.emphasisInput.value = ''; updateCharCount();markRawInputChanged(); });
+      els.btnClearInput.addEventListener('click', clearCurrentMaterial);
 
       els.fileInput.addEventListener('change', e => {
         const f = e.target.files?.[0];
         if (!f) return;
+        const revision=++inputFileRevision;
         const r = new FileReader();
-        r.onload = ev => { els.notesInput.value = String(ev.target?.result || ''); updateCharCount();markRawInputChanged(); showToast(`已匯入「${f.name}」`); };
+        r.onload = ev => { if(revision!==inputFileRevision)return; els.notesInput.value = String(ev.target?.result || ''); updateCharCount();markRawInputChanged(); showToast(`已匯入「${f.name}」`); };
         r.readAsText(f, 'UTF-8');
       });
 
